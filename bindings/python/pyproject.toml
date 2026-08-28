@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "box3d"
+version = "0.1.0"
+description = "Python bindings for Box3D, a 3D physics engine"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["box3d*"]
+
+[tool.setuptools.package-data]
+box3d = ["py.typed", "_ffi.pyi", "_bin/*", "_bin/*/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
