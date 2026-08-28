@@ -147,7 +147,8 @@ def _parse_plain_fields(chunk: str, where: str, owner: str = "", cb_sink=None) -
 def _parse_fields(body: str, where: str, owner: str, sink: list, cb_sink=None) -> list:
     """Parse a struct/union body, hoisting nested aggregates into `sink`.
 
-    Box3D nests anonymous unions in four structs. C makes their members
+    Box3D nests unions inside four structs, some anonymous and some named
+    (b3MeshNode's is named `data`). C makes ANONYMOUS members
     reachable on the outer type and ctypes' _anonymous_ does the same, so
     offsetof() parity still holds for the inner names.
     """
