@@ -14,3 +14,11 @@ CMakeUserPresets.json
 *.b3rec
 Superluminal/
 build-dp/
+
+# Python bytecode from the binding generator
+__pycache__/
+*.py[cod]
+
+# Python build artifacts
+bindings/python/dist/
+bindings/python/*.egg-info/

@@ -144,6 +144,7 @@ if(PROJECT_IS_TOP_LEVEL)
 	option(BOX3D_BENCHMARKS "Build the Box3D benchmarks" OFF)
 	option(BOX3D_DOCS "Build the Box3D documentation" OFF)
 	option(BOX3D_UNIT_TESTS "Build the Box3D unit tests" ON)
+	option(BOX3D_BINDINGS "Build the language-binding ABI probe" OFF)
 
 	# Enable this for shader development using sokol-shdc.
 	# This can be a large download, so this is disabled by default.
@@ -160,6 +161,10 @@ if(PROJECT_IS_TOP_LEVEL)
 		set_target_properties(test PROPERTIES XCODE_GENERATE_SCHEME TRUE)
 	else()
 		message(STATUS "Skipping Box3D unit tests")
+	endif()
+
+	if(BOX3D_BINDINGS)
+		add_subdirectory(bindings/abi)
 	endif()
 
 	if(BOX3D_SAMPLES)
