@@ -16,9 +16,9 @@ def test_binding_count_matches_the_headers():
     bindings must all agree. Three independent paths to the same number."""
     scanned = sum(scan.count_api_tokens(headers.read_header(n))
                   for n in headers.HEADER_NAMES)
-    assert scanned == 584
-    assert len(_ffi.EXPORTED_NAMES) == 584
-    assert len(_ffi.PROTOTYPES) == 584
+    assert scanned == 587
+    assert len(_ffi.EXPORTED_NAMES) == 587
+    assert len(_ffi.PROTOTYPES) == 587
 
 
 def test_every_parsed_function_has_a_prototype():
@@ -48,15 +48,17 @@ def test_conditional_names_are_documented():
     assert "b3InternalAssert" in _ffi.PROTOTYPES
 
 
-def test_unimplemented_upstream_names_are_documented():
-    """b3World_DumpShapeBounds is declared B3_API at box3d.h:240 but has NO
-    definition anywhere in src/ -- an upstream defect, not a build option. Its
-    sibling b3World_DumpMemoryStats is defined at physics_world.c:2330.
+def test_the_upstream_unimplemented_declaration_is_now_fixed():
+    """b3World_DumpShapeBounds was declared B3_API at box3d.h:240 with no
+    definition anywhere in src/ -- its sibling b3World_DumpMemoryStats is at
+    physics_world.c:2330 -- so no upstream build exported it and any caller got
+    an unresolved symbol.
 
-    No build of Box3D exports it, so this is recorded so that its absence is
-    never mistaken for a wrong library.
+    This fork implements it, so the unimplemented list is empty. If upstream
+    ever adds another declaration without a definition, this fails and it goes
+    in the list.
     """
-    assert "b3World_DumpShapeBounds" in _ffi.UNIMPLEMENTED_NAMES
+    assert _ffi.UNIMPLEMENTED_NAMES == ()
     assert "b3World_DumpShapeBounds" in _ffi.PROTOTYPES
 
 

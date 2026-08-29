@@ -21,17 +21,25 @@ Copyright (c) 2026 The Fantastic Planet, likewise under the MIT Licence.
 solvers that need to read Box3D bodies and push impulses back. Each entry point
 takes id arrays, so a caller with N bodies makes one call rather than N:
 
-- `b3Body_GetSnapshots`
-- `b3Body_ApplyImpulses`
-- `b3Shape_GetGeometries`
-- `b3Shape_GetClosestPoints`
+Read: `b3Body_GetSnapshots`, `b3Shape_GetGeometries`,
+`b3Shape_GetClosestPoints`.
+
+Write: `b3Body_SetTargetTransforms` (kinematic pose drive),
+`b3Body_SetTransforms` (teleport), `b3Body_SetVelocities`,
+`b3Body_ApplyImpulses`.
 
 **Language bindings** — [`bindings/`](bindings/README.md): a generator that
 reads the preprocessed public headers and emits complete Python bindings, plus
 an ABI probe that verifies them against compiler-measured struct layouts.
 JavaScript is planned on the same generator.
 
+**One upstream fix** — `b3World_DumpShapeBounds` was declared `B3_API` at
+`box3d.h:240` with no definition anywhere in `src/`, so no build of Box3D
+exported it and any caller got an unresolved symbol. It is implemented here,
+writing `box3d_bounds.txt` as its own documentation describes.
+
 ## What was not changed
 
 No upstream simulation behaviour has been modified. `src/` differs from
-upstream only by the coupling API implementations listed above.
+upstream only by the coupling API implementations and the one fix listed
+above.

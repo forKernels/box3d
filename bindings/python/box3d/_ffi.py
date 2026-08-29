@@ -2079,6 +2079,9 @@ EXPORTED_NAMES = (
     "b3Body_CollideMover",
     "b3Body_GetSnapshots",
     "b3Body_ApplyImpulses",
+    "b3Body_SetTargetTransforms",
+    "b3Body_SetTransforms",
+    "b3Body_SetVelocities",
     "b3Shape_GetGeometries",
     "b3Shape_GetClosestPoints",
     "b3CreateSphereShape",
@@ -2667,6 +2670,9 @@ PROTOTYPES = {
     "b3Body_CollideMover": ((b3BodyId, ctypes.POINTER(b3BodyPlaneResult), ctypes.c_int, b3Vec3, ctypes.POINTER(b3Capsule), b3QueryFilter, b3Transform,), ctypes.c_int),
     "b3Body_GetSnapshots": ((ctypes.POINTER(b3BodyId), ctypes.c_int, ctypes.POINTER(b3BodySnapshot),), ctypes.c_int),
     "b3Body_ApplyImpulses": ((ctypes.POINTER(b3BodyId), ctypes.c_int, ctypes.POINTER(b3Vec3), ctypes.POINTER(b3Vec3), ctypes.c_bool,), None),
+    "b3Body_SetTargetTransforms": ((ctypes.POINTER(b3BodyId), ctypes.c_int, ctypes.POINTER(b3Transform), ctypes.c_float, ctypes.c_bool,), ctypes.c_int),
+    "b3Body_SetTransforms": ((ctypes.POINTER(b3BodyId), ctypes.c_int, ctypes.POINTER(b3Vec3), ctypes.POINTER(b3Quat),), ctypes.c_int),
+    "b3Body_SetVelocities": ((ctypes.POINTER(b3BodyId), ctypes.c_int, ctypes.POINTER(b3Vec3), ctypes.POINTER(b3Vec3),), ctypes.c_int),
     "b3Shape_GetGeometries": ((ctypes.POINTER(b3ShapeId), ctypes.c_int, ctypes.POINTER(b3ShapeGeometry),), ctypes.c_int),
     "b3Shape_GetClosestPoints": ((ctypes.POINTER(b3ShapeId), ctypes.POINTER(b3Vec3), ctypes.c_int, ctypes.POINTER(b3ClosestPoint),), None),
     "b3CreateSphereShape": ((b3BodyId, ctypes.POINTER(b3ShapeDef), ctypes.POINTER(b3Sphere),), b3ShapeId),
@@ -3254,6 +3260,9 @@ DOCS = {
     "b3Body_CollideMover": "Collide a character mover with a specific body using a specified body transform.",
     "b3Body_GetSnapshots": "Fill one snapshot per id. Invalid ids yield isValid == false and a zeroed snapshot.\n@returns count",
     "b3Body_ApplyImpulses": "Apply one linear impulse (at the center of mass) and one angular impulse (about it), world\nframe, per id. Either array may be NULL and is then treated as zero. Static and kinematic\nbodies and invalid ids are skipped.",
+    "b3Body_SetTargetTransforms": "Drive many bodies toward a target pose by setting velocity: the batch form of\nb3Body_SetTargetTransform. This is the kinematic path. A host animating N colliders --\npushing a rig's poses into the solver every frame -- makes one call per step instead of N,\nwhich is the whole point of taking arrays.\nPrefer this over b3Body_SetTransforms for anything animated: driving velocity lets contacts\nbehave as though the body really moved, where a teleport leaves velocity at zero and the\nsolver sees a body that arrived without travelling.\nStatic bodies and invalid ids are skipped.\n@returns the number of bodies driven",
+    "b3Body_SetTransforms": "Teleport many bodies at once: the batch form of b3Body_SetTransform. Use this to seed or\nscrub state, not to animate -- see b3Body_SetTargetTransforms.\nEither array may be NULL, leaving that component unchanged. Invalid ids are skipped.\n@returns the number of bodies moved",
+    "b3Body_SetVelocities": "Write linear and angular velocity to many bodies at once, world frame. Either array may be\nNULL, leaving that component unchanged. This is the velocity-domain counterpart of\nb3Body_ApplyImpulses, for a coupled solver that integrates its own state and writes the\nresult back rather than expressing it as an impulse.\nStatic bodies and invalid ids are skipped.\n@returns the number of bodies written",
     "b3Shape_GetGeometries": "Fill one geometry record per id. Invalid ids yield isValid == false.\n@returns count",
     "b3Shape_GetClosestPoints": "For each (shapeId, point) pair compute the closest surface point, outward normal and signed\ndistance. Sphere, capsule and hull shapes are exact. Results for other shape types have\nisValid == false.",
     "b3CreateSphereShape": "Create a circle shape and attach it to a body. The shape definition and geometry are fully cloned.\nContacts are not created until the next time step.\n@return the shape id for accessing the shape",
@@ -3647,15 +3656,15 @@ CONDITIONAL_NAMES = (
     "b3InternalAssert",
 )
 
-#: Declared B3_API in the public header but NEVER DEFINED in src/ -- an
-#: upstream defect, not a build option. b3World_DumpShapeBounds is declared at
-#: box3d.h:240 while its sibling b3World_DumpMemoryStats is defined at
-#: physics_world.c:2330. No build of Box3D exports it, so calling it would be
-#: an unresolved symbol. Bound in PROTOTYPES for completeness; expected to be
-#: absent at load time.
-UNIMPLEMENTED_NAMES = (
-    "b3World_DumpShapeBounds",
-)
+#: Declared B3_API in a public header but never defined, so no build exports
+#: them and calling one would be an unresolved symbol.
+#:
+#: Empty as of this fork. Upstream declared b3World_DumpShapeBounds at
+#: box3d.h:240 without ever defining it -- its sibling b3World_DumpMemoryStats
+#: is at physics_world.c:2330 -- so no build of Box3D exported it. This fork
+#: implements it, which is why the list is now empty rather than absent: if
+#: upstream adds another such declaration, it belongs here.
+UNIMPLEMENTED_NAMES = ()
 
 #: Absences that are expected rather than a sign of the wrong library.
 EXPECTED_MISSING = CONDITIONAL_NAMES + UNIMPLEMENTED_NAMES

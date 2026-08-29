@@ -837,6 +837,34 @@ B3_API int b3Body_GetSnapshots( const b3BodyId* bodyIds, int count, b3BodySnapsh
 B3_API void b3Body_ApplyImpulses( const b3BodyId* bodyIds, int count, const b3Vec3* linearImpulses,
 								   const b3Vec3* angularImpulses, bool wake );
 
+/// Drive many bodies toward a target pose by setting velocity: the batch form of
+/// b3Body_SetTargetTransform. This is the kinematic path. A host animating N colliders --
+/// pushing a rig's poses into the solver every frame -- makes one call per step instead of N,
+/// which is the whole point of taking arrays.
+/// Prefer this over b3Body_SetTransforms for anything animated: driving velocity lets contacts
+/// behave as though the body really moved, where a teleport leaves velocity at zero and the
+/// solver sees a body that arrived without travelling.
+/// Static bodies and invalid ids are skipped.
+/// @returns the number of bodies driven
+B3_API int b3Body_SetTargetTransforms( const b3BodyId* bodyIds, int count, const b3WorldTransform* targets,
+									   float timeStep, bool wake );
+
+/// Teleport many bodies at once: the batch form of b3Body_SetTransform. Use this to seed or
+/// scrub state, not to animate -- see b3Body_SetTargetTransforms.
+/// Either array may be NULL, leaving that component unchanged. Invalid ids are skipped.
+/// @returns the number of bodies moved
+B3_API int b3Body_SetTransforms( const b3BodyId* bodyIds, int count, const b3Pos* positions,
+								  const b3Quat* rotations );
+
+/// Write linear and angular velocity to many bodies at once, world frame. Either array may be
+/// NULL, leaving that component unchanged. This is the velocity-domain counterpart of
+/// b3Body_ApplyImpulses, for a coupled solver that integrates its own state and writes the
+/// result back rather than expressing it as an impulse.
+/// Static bodies and invalid ids are skipped.
+/// @returns the number of bodies written
+B3_API int b3Body_SetVelocities( const b3BodyId* bodyIds, int count, const b3Vec3* linearVelocities,
+								  const b3Vec3* angularVelocities );
+
 /// Geometry and material an external collider needs from a shape.
 typedef struct b3ShapeGeometry
 {

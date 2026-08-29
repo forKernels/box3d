@@ -129,15 +129,15 @@ CONDITIONAL_NAMES = (
     "b3InternalAssert",
 )
 
-#: Declared B3_API in the public header but NEVER DEFINED in src/ -- an
-#: upstream defect, not a build option. b3World_DumpShapeBounds is declared at
-#: box3d.h:240 while its sibling b3World_DumpMemoryStats is defined at
-#: physics_world.c:2330. No build of Box3D exports it, so calling it would be
-#: an unresolved symbol. Bound in PROTOTYPES for completeness; expected to be
-#: absent at load time.
-UNIMPLEMENTED_NAMES = (
-    "b3World_DumpShapeBounds",
-)
+#: Declared B3_API in a public header but never defined, so no build exports
+#: them and calling one would be an unresolved symbol.
+#:
+#: Empty as of this fork. Upstream declared b3World_DumpShapeBounds at
+#: box3d.h:240 without ever defining it -- its sibling b3World_DumpMemoryStats
+#: is at physics_world.c:2330 -- so no build of Box3D exported it. This fork
+#: implements it, which is why the list is now empty rather than absent: if
+#: upstream adds another such declaration, it belongs here.
+UNIMPLEMENTED_NAMES = ()
 
 #: Absences that are expected rather than a sign of the wrong library.
 EXPECTED_MISSING = CONDITIONAL_NAMES + UNIMPLEMENTED_NAMES

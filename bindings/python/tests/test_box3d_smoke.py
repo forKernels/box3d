@@ -72,3 +72,52 @@ def test_a_stack_of_boxes_stays_up():
         z = api.positions_of(w.snapshots(boxes))[:, 2]
         assert np.all(z > 0.0), f"the stack fell through the ground: {z}"
         assert np.all(np.diff(z) > 0.5), f"the stack collapsed: {z}"
+
+
+def test_dump_shape_bounds_writes_a_file(tmp_path, monkeypatch):
+    """b3World_DumpShapeBounds was declared upstream but never defined, so no
+    build exported it. This fork implements it; this asserts it does the
+    documented thing rather than merely linking.
+
+    It writes box3d_bounds.txt relative to the process CWD, hence the chdir.
+    """
+    import box3d
+    from box3d import _ffi
+
+    monkeypatch.chdir(tmp_path)
+
+    with api.World(gravity=(0.0, 0.0, -10.0)) as w:
+        w.add_ground()
+        for i in range(3):
+            w.add_dynamic_sphere(0.4, (i * 1.5, 0.0, 2.0))
+        w.step(1.0 / 60.0, 4)
+
+        box3d.lib.b3World_DumpShapeBounds(w.id, _ffi.b3_dynamicBody)
+
+    out = tmp_path / "box3d_bounds.txt"
+    assert out.exists(), "b3World_DumpShapeBounds wrote nothing"
+
+    lines = out.read_text().strip().splitlines()
+    assert lines[0].startswith("shapeId,bodyId,shapeType,lower")
+    assert len(lines) == 1 + 3, f"expected 3 dynamic shapes, got {len(lines) - 1}"
+
+    for row in lines[1:]:
+        fields = row.split(",")
+        assert len(fields) == 9
+        lower = [float(v) for v in fields[3:6]]
+        upper = [float(v) for v in fields[6:9]]
+        assert all(u > l for l, u in zip(lower, upper)), f"degenerate AABB: {row}"
+
+
+def test_dump_shape_bounds_filters_by_body_type(tmp_path, monkeypatch):
+    import box3d
+    from box3d import _ffi
+
+    monkeypatch.chdir(tmp_path)
+    with api.World() as w:
+        w.add_ground()
+        w.add_dynamic_sphere(0.4, (0.0, 0.0, 2.0))
+        box3d.lib.b3World_DumpShapeBounds(w.id, _ffi.b3_staticBody)
+
+    rows = (tmp_path / "box3d_bounds.txt").read_text().strip().splitlines()[1:]
+    assert len(rows) == 1, f"expected only the static ground, got {len(rows)}"

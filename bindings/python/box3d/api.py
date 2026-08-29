@@ -17,7 +17,8 @@ import numpy as np
 from . import _ffi
 from . import _loader
 
-__all__ = ["World", "SNAPSHOT_DTYPE", "positions_of", "quaternions_of"]
+__all__ = ["World", "SNAPSHOT_DTYPE", "TRANSFORM_DTYPE",
+           "positions_of", "quaternions_of"]
 
 #: Small Box3D math types, expressed as flat float32 subarrays.
 #:
@@ -72,8 +73,12 @@ def derive_dtype(struct):
     return dt
 
 
-#: numpy view of b3BodySnapshot, derived rather than hand-written.
+#: numpy views, derived rather than hand-written.
 SNAPSHOT_DTYPE = derive_dtype(_ffi.b3BodySnapshot)
+
+#: b3WorldTransform is an alias of b3Transform unless the library was built
+#: with BOX3D_DOUBLE_PRECISION, so the write path uses b3Transform directly.
+TRANSFORM_DTYPE = derive_dtype(_ffi.b3Transform)
 
 
 def _vec3_view(arr, field):
@@ -124,6 +129,7 @@ class World:
         self._id = lib.b3CreateWorld(ctypes.byref(d))
         self._buf = None
         self._ids = None
+        self._xf = None
 
     # -- lifecycle ------------------------------------------------------
 
@@ -236,6 +242,90 @@ class World:
         self._lib.b3Body_GetSnapshots(
             ids, n, ctypes.cast(buf.ctypes.data, ctypes.POINTER(_ffi.b3BodySnapshot)))
         return buf[:n]
+
+    def _ensure_transforms(self, n):
+        if self._xf is None or len(self._xf) < n:
+            self._xf = np.zeros(max(n, 16), dtype=TRANSFORM_DTYPE)
+        return self._xf
+
+    def push_transforms(self, body_ids, positions, rotations, dt, wake=True):
+        """Drive N bodies toward a pose by setting velocity. ONE call per frame.
+
+        This is the kinematic path -- the batch form of b3Body_SetTargetTransform,
+        and what a host pushing animated collider poses into the solver every
+        frame wants. Driving velocity is what makes contacts behave as though
+        the body really moved; `teleport` leaves velocity at zero, so the solver
+        sees a body that arrived without travelling and pushes nothing.
+
+        `rotations` are xyzw, Box3D's order. Static bodies and invalid ids are
+        skipped.
+
+        Returns the number of bodies driven.
+        """
+        n = len(body_ids)
+        _, ids = self._ensure(n)
+        for i, b in enumerate(body_ids):
+            ids[i] = b
+
+        xf = self._ensure_transforms(n)
+        xf["p"][:n] = np.asarray(positions, dtype=np.float32).reshape(n, 3)
+        xf["q"][:n] = np.asarray(rotations, dtype=np.float32).reshape(n, 4)
+
+        return self._lib.b3Body_SetTargetTransforms(
+            ids, n, ctypes.cast(xf.ctypes.data, ctypes.POINTER(_ffi.b3Transform)),
+            float(dt), bool(wake))
+
+    def teleport(self, body_ids, positions=None, rotations=None):
+        """Move N bodies without giving them velocity: the batch form of
+        b3Body_SetTransform.
+
+        For seeding or scrubbing, not animating -- see `push_transforms`.
+        Passing None for either component leaves it unchanged.
+
+        Returns the number of bodies moved.
+        """
+        n = len(body_ids)
+        _, ids = self._ensure(n)
+        for i, b in enumerate(body_ids):
+            ids[i] = b
+
+        pos_ptr = rot_ptr = None
+        if positions is not None:
+            p = np.ascontiguousarray(positions, dtype=np.float32).reshape(n, 3)
+            self._hold_p = p                      # keep alive across the call
+            pos_ptr = ctypes.cast(p.ctypes.data, ctypes.POINTER(_ffi.b3Vec3))
+        if rotations is not None:
+            q = np.ascontiguousarray(rotations, dtype=np.float32).reshape(n, 4)
+            self._hold_q = q
+            rot_ptr = ctypes.cast(q.ctypes.data, ctypes.POINTER(_ffi.b3Quat))
+
+        return self._lib.b3Body_SetTransforms(ids, n, pos_ptr, rot_ptr)
+
+    def set_velocities(self, body_ids, linear=None, angular=None):
+        """Write velocity to N bodies at once.
+
+        The velocity-domain counterpart of `apply_impulses`, for a coupled
+        solver that integrates its own state and writes the result back rather
+        than expressing it as an impulse. Either component may be None.
+
+        Returns the number of bodies written.
+        """
+        n = len(body_ids)
+        _, ids = self._ensure(n)
+        for i, b in enumerate(body_ids):
+            ids[i] = b
+
+        lin_ptr = ang_ptr = None
+        if linear is not None:
+            lv = np.ascontiguousarray(linear, dtype=np.float32).reshape(n, 3)
+            self._hold_lv = lv
+            lin_ptr = ctypes.cast(lv.ctypes.data, ctypes.POINTER(_ffi.b3Vec3))
+        if angular is not None:
+            av = np.ascontiguousarray(angular, dtype=np.float32).reshape(n, 3)
+            self._hold_av = av
+            ang_ptr = ctypes.cast(av.ctypes.data, ctypes.POINTER(_ffi.b3Vec3))
+
+        return self._lib.b3Body_SetVelocities(ids, n, lin_ptr, ang_ptr)
 
     def apply_impulses(self, body_ids, linear, angular, wake=True):
         """Batch impulse application: the mirror of `snapshots`."""

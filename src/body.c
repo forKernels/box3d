@@ -2552,3 +2552,91 @@ void b3Body_ApplyImpulses( const b3BodyId* bodyIds, int count, const b3Vec3* lin
 		}
 	}
 }
+
+int b3Body_SetTargetTransforms( const b3BodyId* bodyIds, int count, const b3WorldTransform* targets,
+								float timeStep, bool wake )
+{
+	B3_ASSERT( bodyIds != NULL && targets != NULL );
+
+	int driven = 0;
+	for ( int i = 0; i < count; ++i )
+	{
+		b3BodyId bodyId = bodyIds[i];
+		if ( b3Body_IsValid( bodyId ) == false )
+		{
+			continue;
+		}
+
+		// A static body has no velocity to drive. b3Body_SetTargetTransform returns early
+		// for it anyway; skipping here keeps the count honest.
+		if ( b3Body_GetType( bodyId ) == b3_staticBody )
+		{
+			continue;
+		}
+
+		b3Body_SetTargetTransform( bodyId, targets[i], timeStep, wake );
+		driven += 1;
+	}
+
+	return driven;
+}
+
+int b3Body_SetTransforms( const b3BodyId* bodyIds, int count, const b3Pos* positions, const b3Quat* rotations )
+{
+	B3_ASSERT( bodyIds != NULL );
+
+	int moved = 0;
+	for ( int i = 0; i < count; ++i )
+	{
+		b3BodyId bodyId = bodyIds[i];
+		if ( b3Body_IsValid( bodyId ) == false )
+		{
+			continue;
+		}
+
+		// A NULL array leaves that component alone, which means reading it back rather than
+		// substituting an identity that would silently reset the body.
+		b3Pos position = positions != NULL ? positions[i] : b3Body_GetPosition( bodyId );
+		b3Quat rotation = rotations != NULL ? rotations[i] : b3Body_GetRotation( bodyId );
+
+		b3Body_SetTransform( bodyId, position, rotation );
+		moved += 1;
+	}
+
+	return moved;
+}
+
+int b3Body_SetVelocities( const b3BodyId* bodyIds, int count, const b3Vec3* linearVelocities,
+						  const b3Vec3* angularVelocities )
+{
+	B3_ASSERT( bodyIds != NULL );
+
+	int written = 0;
+	for ( int i = 0; i < count; ++i )
+	{
+		b3BodyId bodyId = bodyIds[i];
+		if ( b3Body_IsValid( bodyId ) == false )
+		{
+			continue;
+		}
+
+		if ( b3Body_GetType( bodyId ) == b3_staticBody )
+		{
+			continue;
+		}
+
+		if ( linearVelocities != NULL )
+		{
+			b3Body_SetLinearVelocity( bodyId, linearVelocities[i] );
+		}
+
+		if ( angularVelocities != NULL )
+		{
+			b3Body_SetAngularVelocity( bodyId, angularVelocities[i] );
+		}
+
+		written += 1;
+	}
+
+	return written;
+}

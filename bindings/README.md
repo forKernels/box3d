@@ -52,6 +52,29 @@ it must survive the next call. An unresolvable id comes back with `isValid`
 false rather than raising, so a whole scene's ids can be passed without
 pre-filtering.
 
+### Writing back
+
+The read path has a matching write path, because a host that only reads is half
+a pipeline. Animating N colliders one `b3Body_SetTransform` at a time costs N
+ctypes calls per frame and throws away the batching exactly where a real scene
+needs it:
+
+```python
+w.push_transforms(body_ids, positions, quats_xyzw, dt)   # kinematic: drive velocity
+w.teleport(body_ids, positions, rotations)               # seed or scrub
+w.set_velocities(body_ids, linear, angular)              # velocity write-back
+w.apply_impulses(body_ids, linear, angular)              # force domain
+```
+
+**`push_transforms` is the one to reach for when animating.** It drives velocity
+toward the target pose, so contacts behave as though the body really moved.
+`teleport` leaves velocity at zero, so the solver sees a body that arrived
+without travelling and it pushes nothing — right for seeding a scene or
+scrubbing a timeline, wrong for a moving collider.
+
+Static bodies and invalid ids are skipped, and each call returns how many bodies
+it actually touched.
+
 ### Quaternion order
 
 Box3D stores `b3Quat` as `{b3Vec3 v; float s;}` — that is **xyzw**, the same as
@@ -151,12 +174,13 @@ boxes must neither sink nor collapse.
   `box3d._ffi.EXCLUDED_INLINE`.
 - **`b3InternalAssert`** — compiled only when `NDEBUG` is undefined
   (`base.h:131`). A Release library legitimately does not export it.
-- **`b3World_DumpShapeBounds`** — declared `B3_API` at `box3d.h:240` but has no
-  definition anywhere in `src/`. An upstream defect, not a build option; no
-  build of Box3D exports it.
-
-The last two are in `box3d._ffi.EXPECTED_MISSING`, so their absence is never
+`b3InternalAssert` is in `box3d._ffi.EXPECTED_MISSING`, so its absence is never
 mistaken for the wrong library being loaded.
+
+Upstream also declared `b3World_DumpShapeBounds` at `box3d.h:240` without ever
+defining it, so no build of Box3D exported it and any caller got an unresolved
+symbol. **This fork implements it**, so it is bound and callable like anything
+else.
 
 ## Provenance
 

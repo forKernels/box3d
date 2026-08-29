@@ -16,10 +16,19 @@ Batch access to body state and shape geometry, for external solvers
 impulses back. Every entry point takes id arrays, so a caller with N bodies
 makes one call rather than N.
 
+  Read direction:
     b3Body_GetSnapshots        batch body state readback
-    b3Body_ApplyImpulses       batch impulse application
     b3Shape_GetGeometries      batch shape geometry query
     b3Shape_GetClosestPoints   closest points with signed distance
+
+  Write direction:
+    b3Body_SetTargetTransforms batch kinematic pose drive (velocity toward a
+                               target pose) -- the path a host takes when it
+                               animates N colliders and pushes their poses in
+                               every frame
+    b3Body_SetTransforms       batch teleport, for seeding and scrubbing
+    b3Body_SetVelocities       batch velocity write
+    b3Body_ApplyImpulses       batch impulse application
 
 
 ADDED: language bindings
@@ -29,7 +38,17 @@ complete Python (ctypes) bindings, plus the ABI probe that verifies them
 against compiler-measured struct layouts. No engine behaviour is involved.
 
 
+FIXED: an upstream defect
+-------------------------
+b3World_DumpShapeBounds was declared B3_API in the public header
+(box3d.h:240) but had no definition anywhere in src/ -- its sibling
+b3World_DumpMemoryStats is defined at physics_world.c:2330. No build of Box3D
+exported it, so any caller got an unresolved symbol. It is implemented here,
+writing box3d_bounds.txt as its own documentation describes.
+
+
 NOT MODIFIED
 ------------
 src/ carries no functional change from upstream beyond the coupling API
-implementations listed above.
+implementations and the one fix listed above. No simulation behaviour
+differs.

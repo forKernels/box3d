@@ -2327,6 +2327,58 @@ void b3World_StopRecording( b3WorldId worldId )
 	b3StopRecordingInternal( world );
 }
 
+// Declared in box3d.h but never defined upstream, so no build of Box3D exported it and any
+// caller got an unresolved symbol. Implemented here to match the documented behaviour:
+// "Dump shape bounds to box3d_bounds.txt".
+void b3World_DumpShapeBounds( b3WorldId worldId, b3BodyType type )
+{
+	b3World* world = b3GetUnlockedWorldFromId( worldId );
+	if ( world == NULL )
+	{
+		return;
+	}
+
+	FILE* file = fopen( "box3d_bounds.txt", "w" );
+	if ( file == NULL )
+	{
+		b3Log( "b3World_DumpShapeBounds: could not open box3d_bounds.txt for writing" );
+		return;
+	}
+
+	fprintf( file, "shapeId,bodyId,shapeType,lowerX,lowerY,lowerZ,upperX,upperY,upperZ\n" );
+
+	int shapeCapacity = world->shapes.count;
+	b3Shape* shapes = world->shapes.data;
+	int dumped = 0;
+
+	for ( int i = 0; i < shapeCapacity; ++i )
+	{
+		b3Shape* shape = shapes + i;
+
+		// The shape array is a free list; unallocated slots carry a null id.
+		if ( shape->id == B3_NULL_INDEX )
+		{
+			continue;
+		}
+
+		b3Body* body = b3Array_Get( world->bodies, shape->bodyId );
+		if ( body->type != type )
+		{
+			continue;
+		}
+
+		b3AABB aabb = shape->aabb;
+		fprintf( file, "%d,%d,%d,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g\n", shape->id, shape->bodyId, (int)shape->type,
+				 aabb.lowerBound.x, aabb.lowerBound.y, aabb.lowerBound.z, aabb.upperBound.x, aabb.upperBound.y,
+				 aabb.upperBound.z );
+		dumped += 1;
+	}
+
+	fclose( file );
+
+	b3Log( "b3World_DumpShapeBounds: wrote %d shape bounds to box3d_bounds.txt", dumped );
+}
+
 void b3World_DumpMemoryStats( b3WorldId worldId )
 {
 	b3World* world = b3GetUnlockedWorldFromId( worldId );
