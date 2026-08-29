@@ -1,0 +1,35 @@
+Box3D -- changes in forKernels/box3d relative to upstream erincatto/box3d
+=========================================================================
+
+Upstream:     https://github.com/erincatto/box3d
+Base commit:  30c67b5 (2026-08-12)
+Licence:      MIT, Copyright (c) 2026 Erin Catto -- see BOX3D-LICENSE.txt
+
+The physics engine is Erin Catto's work. What follows is what this fork adds.
+No upstream simulation behaviour has been modified.
+
+
+ADDED: a coupling API
+---------------------
+Batch access to body state and shape geometry, for external solvers
+(particles, cloth, soft bodies) that need to read Box3D bodies and push
+impulses back. Every entry point takes id arrays, so a caller with N bodies
+makes one call rather than N.
+
+    b3Body_GetSnapshots        batch body state readback
+    b3Body_ApplyImpulses       batch impulse application
+    b3Shape_GetGeometries      batch shape geometry query
+    b3Shape_GetClosestPoints   closest points with signed distance
+
+
+ADDED: language bindings
+------------------------
+bindings/ -- a generator that reads the preprocessed public headers and emits
+complete Python (ctypes) bindings, plus the ABI probe that verifies them
+against compiler-measured struct layouts. No engine behaviour is involved.
+
+
+NOT MODIFIED
+------------
+src/ carries no functional change from upstream beyond the coupling API
+implementations listed above.
