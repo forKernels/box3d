@@ -33,10 +33,16 @@ reads the preprocessed public headers and emits complete Python bindings, plus
 an ABI probe that verifies them against compiler-measured struct layouts.
 JavaScript is planned on the same generator.
 
-**One upstream fix** — `b3World_DumpShapeBounds` was declared `B3_API` at
-`box3d.h:240` with no definition anywhere in `src/`, so no build of Box3D
-exported it and any caller got an unresolved symbol. It is implemented here,
-writing `box3d_bounds.txt` as its own documentation describes.
+**Two upstream fixes**
+
+- `b3World_DumpShapeBounds` was declared `B3_API` at `box3d.h:240` with no
+  definition anywhere in `src/`, so no build of Box3D exported it and any
+  caller got an unresolved symbol. It is implemented here, writing
+  `box3d_bounds.txt` as its own documentation describes.
+- `b3HeightFieldDef` had no default constructor while documenting that its
+  `scale` must be positive, and nothing enforced it — a zeroed scale collapses
+  the field onto the origin silently. Added `b3DefaultHeightFieldDef()` and an
+  assertion in `b3CreateHeightField`.
 
 ## What was not changed
 

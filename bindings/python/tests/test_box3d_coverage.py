@@ -16,9 +16,9 @@ def test_binding_count_matches_the_headers():
     bindings must all agree. Three independent paths to the same number."""
     scanned = sum(scan.count_api_tokens(headers.read_header(n))
                   for n in headers.HEADER_NAMES)
-    assert scanned == 587
-    assert len(_ffi.EXPORTED_NAMES) == 587
-    assert len(_ffi.PROTOTYPES) == 587
+    assert scanned == 588
+    assert len(_ffi.EXPORTED_NAMES) == 588
+    assert len(_ffi.PROTOTYPES) == 588
 
 
 def test_every_parsed_function_has_a_prototype():

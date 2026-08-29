@@ -59,7 +59,7 @@ def mod():
     return parse.parse_module()
 
 
-def test_exported_function_count_is_587(mod):
+def test_exported_function_count_is_588(mod):
     """584, not 586.
 
     `grep -c B3_API include/box3d/*.h` reports 586 because two of those lines
@@ -67,13 +67,13 @@ def test_exported_function_count_is_587(mod):
     preprocessor emits 584 markers, and the raw-header scanner independently
     counts 584 -- two unrelated methods agreeing.
     """
-    assert len(mod.functions) == 587
+    assert len(mod.functions) == 588
 
 
 def test_parse_module_enforces_the_marker_count(mod):
     """parse_module raises if it parses fewer functions than the preprocessor
     marked, so a silently skipped declaration cannot reach the bindings."""
-    assert len({f.name for f in mod.functions}) == 587
+    assert len({f.name for f in mod.functions}) == 588
 
 
 def test_known_functions_are_present(mod):

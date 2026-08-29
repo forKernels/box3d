@@ -63,6 +63,18 @@ b3SurfaceMaterial b3DefaultSurfaceMaterial( void )
 	return surfaceMaterial;
 }
 
+b3HeightFieldDef b3DefaultHeightFieldDef( void )
+{
+	b3HeightFieldDef def = { 0 };
+
+	// A zeroed scale multiplies every AABB bound and every triangle coordinate by zero,
+	// collapsing the field onto the origin. The header states scale must be positive; this
+	// is the value that satisfies it.
+	def.scale = (b3Vec3){ 1.0f, 1.0f, 1.0f };
+
+	return def;
+}
+
 b3ShapeDef b3DefaultShapeDef( void )
 {
 	float lengthUnits = b3GetLengthUnitsPerMeter();

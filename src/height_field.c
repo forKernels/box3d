@@ -107,6 +107,12 @@ b3HeightFieldData* b3CreateHeightField( const b3HeightFieldDef* data )
 	int heightCount = columnCount * rowCount;
 	B3_ASSERT( heightCount >= 4 );
 
+	// b3HeightFieldDef documents that every scale component must be positive, but nothing
+	// enforced it. A zero-initialized def -- the natural thing to write before
+	// b3DefaultHeightFieldDef existed -- multiplies every bound and vertex below by zero and
+	// yields a field collapsed onto the origin, with no other symptom.
+	B3_ASSERT( data->scale.x > 0.0f && data->scale.y > 0.0f && data->scale.z > 0.0f );
+
 	int cellCount = ( columnCount - 1 ) * ( rowCount - 1 );
 	int triangleCount = 2 * cellCount;
 

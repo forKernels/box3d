@@ -177,10 +177,22 @@ boxes must neither sink nor collapse.
 `b3InternalAssert` is in `box3d._ffi.EXPECTED_MISSING`, so its absence is never
 mistaken for the wrong library being loaded.
 
-Upstream also declared `b3World_DumpShapeBounds` at `box3d.h:240` without ever
-defining it, so no build of Box3D exported it and any caller got an unresolved
-symbol. **This fork implements it**, so it is bound and callable like anything
-else.
+## Upstream defects fixed in this fork
+
+- `b3World_DumpShapeBounds` was declared at `box3d.h:240` without ever being
+  defined, so no build of Box3D exported it and any caller got an unresolved
+  symbol. **This fork implements it**, so it is bound and callable like
+  anything else.
+- `b3HeightFieldDef` had no `b3Default*Def()` while its own documentation says
+  `scale` "must be positive" — and nothing checked. Zero-initialising it, the
+  natural thing with no default available, collapses the field onto the origin
+  with no other symptom. **Added `b3DefaultHeightFieldDef()`** returning
+  `scale = (1, 1, 1)`, plus an assertion in `b3CreateHeightField`.
+
+`tests/test_box3d_api_audit.py` keeps the sweep that found these running on
+every change: nothing declared-but-unresolvable, nothing exported that is not
+declared, every create-path def with a default constructor, and no
+documentation referring to symbols or parameters that do not exist.
 
 ## Provenance
 

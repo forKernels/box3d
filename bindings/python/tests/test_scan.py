@@ -31,7 +31,7 @@ def test_ignores_b3_api_inside_a_block_comment():
 
 
 def test_real_headers_have_the_expected_total():
-    """587 declarations: 584 upstream, plus this fork's three batch writes.
+    """588 declarations: 584 upstream, plus this fork's additions.
 
     Note `grep -c B3_API include/box3d/*.h` over-reports by two, because two of
     the matching lines are the `#define B3_API` macro definitions in base.h
@@ -40,7 +40,7 @@ def test_real_headers_have_the_expected_total():
     discrepancy is why this count is measured rather than grepped.
     """
     total = sum(scan.count_api_tokens(headers.read_header(n)) for n in headers.HEADER_NAMES)
-    assert total == 587
+    assert total == 588
 
 
 def test_macro_definitions_are_excluded_from_the_real_headers():

@@ -2274,6 +2274,12 @@ typedef struct b3HeightFieldDef
 	bool clockwiseWinding;
 } b3HeightFieldDef;
 
+/// Use this to initialize your height field definition.
+/// @note Zero initialization is NOT sufficient here: `scale` must be positive, and a zeroed
+/// scale collapses the whole field onto the origin without tripping any check. Every other
+/// definition passed to a create function has a default like this one.
+B3_API b3HeightFieldDef b3DefaultHeightFieldDef( void );
+
 /// This material index is used to designate holes in a height field.
 #define B3_HEIGHT_FIELD_HOLE 0xFF
 

@@ -1447,6 +1447,13 @@ def b3DefaultQueryFilter() -> b3QueryFilter:
     """Use this to initialize your query filter"""
     ...
 
+def b3DefaultHeightFieldDef() -> b3HeightFieldDef:
+    """Use this to initialize your height field definition.
+@note Zero initialization is NOT sufficient here: `scale` must be positive, and a zeroed
+scale collapses the whole field onto the origin without tripping any check. Every other
+definition passed to a create function has a default like this one."""
+    ...
+
 def b3GetGraphColor(index: int) -> b3HexColor:
     """Get the visualization color assigned to a constraint graph color slot. The last index
 (B3_GRAPH_COLOR_COUNT - 1) is the overflow color."""
