@@ -9,6 +9,22 @@ Box3D is a 3D physics engine for games.
 
 [![Introducing Box3D](https://img.youtube.com/vi/jr_Fzl2XwKU/maxresdefault.jpg)](https://www.youtube.com/watch?v=jr_Fzl2XwKU)
 
+
+---
+
+## This fork
+
+A fork of Erin Catto's Box3D (MIT — see [`NOTICE.md`](NOTICE.md)), adding:
+
+- a **coupling API** for external solvers that need batch body state and
+  impulse application, and
+- **language bindings** generated directly from the C headers — Python today,
+  JavaScript planned. See [`bindings/README.md`](bindings/README.md).
+
+The engine is upstream's. The bindings and the coupling API are the
+contribution here.
+
+
 ## Features
 
 ### Collision
