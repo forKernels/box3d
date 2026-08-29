@@ -68,9 +68,16 @@ w.apply_impulses(body_ids, linear, angular)              # force domain
 
 **`push_transforms` is the one to reach for when animating.** It drives velocity
 toward the target pose, so contacts behave as though the body really moved.
-`teleport` leaves velocity at zero, so the solver sees a body that arrived
-without travelling and it pushes nothing — right for seeding a scene or
-scrubbing a timeline, wrong for a moving collider.
+
+`teleport` leaves velocity at zero, and the consequence is total rather than
+partial. Measured: a box teleported along a path straight through a dynamic
+sphere interpenetrated it by 0.9 m across 35 consecutive frames and the sphere
+**never moved** — final position 0.0000, final velocity 0.0000. The identical
+sweep driven with `push_transforms` carried the sphere to x = 2.67 at
+vx = 3.36. A teleported collider is not a weak collider; it is not a collider.
+
+So `teleport` is right for seeding a scene or scrubbing a timeline, and wrong
+for anything that moves while the solver is running.
 
 Static bodies and invalid ids are skipped, and each call returns how many bodies
 it actually touched.
