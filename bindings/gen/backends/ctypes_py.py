@@ -122,20 +122,33 @@ EXCLUDED_INLINE = (
     out.append(")\n\n")
 
     out.append('''\
-#: Compiled only when NDEBUG is undefined or B3_ENABLE_ASSERT is set
-#: (base.h:131). A Release library legitimately does not export these, so
-#: bind_all reporting them as missing is expected, not a fault.
+#: Declared B3_API but compiled only when NDEBUG is undefined or
+#: B3_ENABLE_ASSERT is set (base.h:131). A Release library legitimately does
+#: not export these.
 CONDITIONAL_NAMES = (
     "b3InternalAssert",
 )
+
+#: Declared B3_API in the public header but NEVER DEFINED in src/ -- an
+#: upstream defect, not a build option. b3World_DumpShapeBounds is declared at
+#: box3d.h:240 while its sibling b3World_DumpMemoryStats is defined at
+#: physics_world.c:2330. No build of Box3D exports it, so calling it would be
+#: an unresolved symbol. Bound in PROTOTYPES for completeness; expected to be
+#: absent at load time.
+UNIMPLEMENTED_NAMES = (
+    "b3World_DumpShapeBounds",
+)
+
+#: Absences that are expected rather than a sign of the wrong library.
+EXPECTED_MISSING = CONDITIONAL_NAMES + UNIMPLEMENTED_NAMES
 
 
 def bind_all(lib):
     """Attach argtypes/restype to every exported function.
 
     Returns the names that did not resolve. On a Release build that is
-    normally a subset of CONDITIONAL_NAMES; anything else means the library is
-    not the fork -- see box3d._loader.check_provenance.
+    normally a subset of EXPECTED_MISSING; anything beyond it means the library
+    is not the fork -- see box3d._loader.check_provenance.
     """
     missing = []
     for name, (argtypes, restype) in PROTOTYPES.items():
