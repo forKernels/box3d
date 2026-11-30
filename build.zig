@@ -16,27 +16,31 @@ const sources = [_][]const u8{
     "core.c",             "distance.c",          "distance_joint.c",  "dynamic_tree.c",
     "height_field.c",     "hull.c",              "id_pool.c",         "island.c",
     "joint.c",            "manifold.c",          "math_functions.c",  "mesh.c",
-    "mesh_contact.c",     "motor_joint.c",       "mover.c",           "name_cache.c",
-    "parallel_for.c",     "parallel_joint.c",    "physics_world.c",   "prismatic_joint.c",
-    "recording.c",        "recording_replay.c",  "revolute_joint.c",  "scheduler.c",
-    "sensor.c",           "shape.c",             "simd.c",            "solver.c",
-    "solver_set.c",       "sphere.c",            "spherical_joint.c", "table.c",
-    "timer.c",            "triangle_manifold.c", "types.c",           "weld_joint.c",
-    "wheel_joint.c",      "world_snapshot.c",
+    "mesh_contact.c",     "motion_lock_joint.c", "motor_joint.c",     "mover.c",
+    "mover_joint.c",      "name_cache.c",        "parallel_for.c",    "parallel_joint.c",
+    "physics_world.c",    "pogo_joint.c",        "prismatic_joint.c", "recording.c",
+    "replay.c",           "revolute_joint.c",    "scheduler.c",       "sensor.c",
+    "shape.c",            "simd.c",              "solver.c",          "solver_set.c",
+    "sphere.c",           "spherical_joint.c",   "table.c",           "timer.c",
+    "tire_joint.c",       "triangle_manifold.c", "types.c",           "weld_joint.c",
+    "wheel_joint.c",      "wide4.c",             "wide8.c",           "world_snapshot.c",
 };
 
 const test_sources = [_][]const u8{
-    "main.c",              "test_allocator.c",   "test_bitset.c",   "test_body.c",
-    "test_body_query.c",   "test_collision.c",   "test_compound.c", "test_container.c",
-    "test_coupling.c",     "test_determinism.c", "test_distance.c", "test_hash.c",
-    "test_height_field.c", "test_hull.c",        "test_id.c",       "test_joint.c",
-    "test_large_world.c",  "test_manifold.c",    "test_math.c",     "test_mover.c",
-    "test_name_cache.c",   "test_recording.c",   "test_sat.c",      "test_shape.c",
-    "test_table.c",        "test_world.c",
+    "main.c",              "test_allocator.c",   "test_bitset.c",       "test_body.c",
+    "test_body_query.c",   "test_broad_phase.c", "test_collision.c",    "test_compound.c",
+    "test_container.c",    "test_coupling.c",    "test_determinism.c",  "test_distance.c",
+    "test_dynamic_tree.c", "test_hash.c",        "test_height_field.c", "test_hull.c",
+    "test_id.c",           "test_joint.c",       "test_large_world.c",  "test_manifold.c",
+    "test_math.c",         "test_mesh.c",        "test_mover.c",        "test_name_cache.c",
+    "test_recording.c",    "test_restitution.c", "test_sat.c",          "test_shape.c",
+    "test_step.c",         "test_table.c",       "test_vehicle.c",      "test_world.c",
 };
 
 const shared_sources = [_][]const u8{
-    "benchmarks.c", "determinism.c", "human.c", "overflow_color.c", "stability.c", "utils.c",
+    "benchmarks.c", "determinism.c",    "ghost_collisions.c", "ghost_oracle.c", "human.c",
+    "mesh_drop.c",  "overflow_color.c", "sat_benchmark.c",    "stability.c",    "utils.c",
+    "wagon.c",
 };
 
 /// -fno-stack-protector is a LINKABILITY requirement: stack-protected C emits

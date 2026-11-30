@@ -8,7 +8,6 @@ settings.ini
 CMakeUserPresets.json
 .cache/
 .idea/
-.claude/
 .tmp/
 .fetchcontent-cache/
 *.b3rec
@@ -26,3 +25,4 @@ bindings/python/*.egg-info/
 # Zig delivery build (build.zig)
 .zig-cache/
 zig-out/
+*.zip
