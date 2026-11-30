@@ -22,3 +22,7 @@ __pycache__/
 # Python build artifacts
 bindings/python/dist/
 bindings/python/*.egg-info/
+
+# Zig delivery build (build.zig)
+.zig-cache/
+zig-out/
