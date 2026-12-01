@@ -11,6 +11,7 @@ const ports = .{
     .bitset = @import("bitset.zig"),
     .name_cache = @import("name_cache.zig"),
     .recording = @import("recording.zig"),
+    .replay = @import("replay.zig"),
 };
 
 // A name in one list and not the other would drop a C file with no

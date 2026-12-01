@@ -264,6 +264,7 @@ pub const list = [_]Op{
 
 /// The op with this opcode, or null for an opcode this build does not know (replay skips it).
 pub fn find(comptime code: u8) ?Op {
+    @setEvalBranchQuota(100_000); // shared by the 256 calls an opcode switch makes
     for (list) |o| if (o.code == code) return o;
     return null;
 }
