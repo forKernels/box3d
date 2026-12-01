@@ -12,6 +12,7 @@ const ports = .{
     .manifold = @import("manifold.zig"),
     .mover = @import("mover.zig"),
     .sphere = @import("sphere.zig"),
+    .capsule = @import("capsule.zig"),
 };
 
 // A name in one list and not the other would drop a C file with no
