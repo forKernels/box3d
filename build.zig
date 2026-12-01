@@ -148,6 +148,8 @@ pub fn build(b: *std.Build) void {
             .target = target,
             .optimize = optimize,
             .link_libc = true,
+            // Same linkability rule as lib_flags' -fno-stack-protector.
+            .stack_protector = false,
             .imports = &.{
                 .{ .name = "c", .module = c_mod },
                 .{ .name = "build_options", .module = options.createModule() },
