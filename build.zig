@@ -34,6 +34,13 @@ const sources = [_][]const u8{
 /// refuses to compile if the two lists differ.
 const ported = [_][]const u8{
     "bitset",
+    "constraint_graph",
+    "island",
+    "solver_set",
+    "contact",
+    "sensor",
+    "shape",
+    "body",
     "mesh",
     "mesh_contact",
     "name_cache",
