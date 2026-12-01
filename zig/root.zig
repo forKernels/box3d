@@ -47,17 +47,21 @@ const ports = .{
 };
 
 // A name in one list and not the other would drop a C file with no
-// replacement, or link both: refuse to compile instead.
+// replacement, or link both: refuse to compile instead. On a target that
+// ships the C (build.zig zigPorts) nothing here is analyzed, so no port's
+// exports reach the archive.
 comptime {
-    @setEvalBranchQuota(100_000); // ported x ports string compares
-    for (build_options.ported) |name| {
-        if (!@hasField(@TypeOf(ports), name)) @compileError("build.zig ports " ++ name ++ " but zig/root.zig does not import it");
-    }
-    for (std.meta.fieldNames(@TypeOf(ports))) |name| {
-        for (build_options.ported) |p| {
-            if (std.mem.eql(u8, p, name)) break;
-        } else @compileError("zig/root.zig imports " ++ name ++ " but build.zig does not port it");
-        _ = @field(ports, name);
+    if (build_options.zig_ports) {
+        @setEvalBranchQuota(100_000); // ported x ports string compares
+        for (build_options.ported) |name| {
+            if (!@hasField(@TypeOf(ports), name)) @compileError("build.zig ports " ++ name ++ " but zig/root.zig does not import it");
+        }
+        for (std.meta.fieldNames(@TypeOf(ports))) |name| {
+            for (build_options.ported) |p| {
+                if (std.mem.eql(u8, p, name)) break;
+            } else @compileError("zig/root.zig imports " ++ name ++ " but build.zig does not port it");
+            _ = @field(ports, name);
+        }
     }
 }
 
