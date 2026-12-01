@@ -38,6 +38,7 @@ const ported = [_][]const u8{
     "parallel_joint",
     "mover_joint",
     "pogo_joint",
+    "motor_joint",
 };
 
 fn isPorted(c_file: []const u8) bool {
