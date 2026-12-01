@@ -543,8 +543,32 @@ test "layout matches translate-c's HEADER_MODE b3HullMap" {
     }
 }
 
-test "same buckets, metadata and iteration order as hull.c's C b3HullMap" {
-    // The Zig generic over the translated types, against hull.c's IMPLEMENTATION_MODE build.
+/// zig/verstable_ref.c: src/verstable.h compiled as C under the name b3RefHullMap,
+/// with hull.h's key and value types, so c.b3HullMap's layout.
+const ref = struct {
+    const T = c.b3HullMap;
+    const Itr = c.b3HullMap_itr;
+    const Key = [*c]const c.b3HullData;
+    fn f(comptime name: []const u8, comptime F: type) *const F {
+        return @extern(*const F, .{ .name = "b3RefHullMap_" ++ name });
+    }
+    const init = f("init", fn (*T) callconv(.c) void);
+    const bucket_count = f("bucket_count", fn (*const T) callconv(.c) usize);
+    const is_end = f("is_end", fn (Itr) callconv(.c) bool);
+    const insert = f("insert", fn (*T, Key, c_int) callconv(.c) Itr);
+    const get_or_insert = f("get_or_insert", fn (*T, Key, c_int) callconv(.c) Itr);
+    const get = f("get", fn (*const T, Key) callconv(.c) Itr);
+    const erase = f("erase", fn (*T, Key) callconv(.c) bool);
+    const erase_itr = f("erase_itr_extern", fn (*T, Itr) callconv(.c) Itr);
+    const next = f("next", fn (Itr) callconv(.c) Itr);
+    const reserve = f("reserve", fn (*T, usize) callconv(.c) bool);
+    const shrink = f("shrink", fn (*T) callconv(.c) bool);
+    const first = f("first", fn (*const T) callconv(.c) Itr);
+    const cleanup = f("cleanup", fn (*T) callconv(.c) void);
+};
+
+test "same buckets, metadata and iteration order as C verstable.h" {
+    // The Zig generic over the translated types, against verstable_ref.c's C build of the same map.
     const M = MapOf(c.b3HullMap, c.b3HullMap_itr, c.b3HashHullData, c.b3CompareHullData);
     const n = 600;
     const hulls = try std.testing.allocator.alloc(c.b3HullData, n);
@@ -553,7 +577,7 @@ test "same buckets, metadata and iteration order as hull.c's C b3HullMap" {
     var zig_map: c.b3HullMap = undefined;
     var c_map: c.b3HullMap = undefined;
     M.init(&zig_map);
-    c.b3HullMap_init(&c_map);
+    ref.init(&c_map);
 
     for (0..n) |i| {
         // Every third key collides on the full hash with another, to grow chains.
@@ -562,54 +586,54 @@ test "same buckets, metadata and iteration order as hull.c's C b3HullMap" {
         const val: c_int = @intCast(i);
         if (i % 2 == 0) {
             _ = M.insert(&zig_map, key, val);
-            _ = c.b3HullMap_insert(&c_map, key, val);
+            _ = ref.insert(&c_map, key, val);
         } else {
             _ = M.getOrInsert(&zig_map, key, val);
-            _ = c.b3HullMap_get_or_insert(&c_map, key, val);
+            _ = ref.get_or_insert(&c_map, key, val);
         }
     }
     try expectSameTable(M, &zig_map, &c_map);
-    try std.testing.expectEqual(c.b3HullMap_bucket_count(&c_map), M.bucketCount(&zig_map));
+    try std.testing.expectEqual(ref.bucket_count(&c_map), M.bucketCount(&zig_map));
 
     // Replace, and keep-existing.
     _ = M.insert(&zig_map, &hulls[5], 9999);
-    _ = c.b3HullMap_insert(&c_map, &hulls[5], 9999);
+    _ = ref.insert(&c_map, &hulls[5], 9999);
     try std.testing.expectEqual(@as(c_int, 7), M.getOrInsert(&zig_map, &hulls[7], -1).data.*.val);
-    _ = c.b3HullMap_get_or_insert(&c_map, &hulls[7], -1);
+    _ = ref.get_or_insert(&c_map, &hulls[7], -1);
     try expectSameTable(M, &zig_map, &c_map);
 
     // Erase by key, then erase while iterating (exercises all three erase cases).
     for (0..n) |i| {
-        if (i % 5 == 0) try std.testing.expectEqual(c.b3HullMap_erase(&c_map, &hulls[i]), M.erase(&zig_map, &hulls[i]));
+        if (i % 5 == 0) try std.testing.expectEqual(ref.erase(&c_map, &hulls[i]), M.erase(&zig_map, &hulls[i]));
     }
     try expectSameTable(M, &zig_map, &c_map);
 
     var zi = M.first(&zig_map);
-    var ci = c.b3HullMap_first(&c_map);
+    var ci = ref.first(&c_map);
     while (!M.isEnd(zi)) {
-        try std.testing.expect(!c.b3HullMap_is_end(ci));
+        try std.testing.expect(!ref.is_end(ci));
         try std.testing.expectEqual(ci.data.*.key, zi.data.*.key);
         if (@mod(zi.data.*.val, 4) == 1) {
             zi = M.eraseItr(&zig_map, zi);
-            ci = c.b3HullMap_erase_itr(&c_map, ci);
+            ci = ref.erase_itr(&c_map, ci);
         } else {
             zi = M.next(zi);
-            ci = c.b3HullMap_next(ci);
+            ci = ref.next(ci);
         }
     }
-    try std.testing.expect(c.b3HullMap_is_end(ci));
+    try std.testing.expect(ref.is_end(ci));
     try expectSameTable(M, &zig_map, &c_map);
 
     for (0..n) |i| {
         const zg = M.get(&zig_map, &hulls[i]);
-        const cg = c.b3HullMap_get(&c_map, &hulls[i]);
-        try std.testing.expectEqual(c.b3HullMap_is_end(cg), M.isEnd(zg));
+        const cg = ref.get(&c_map, &hulls[i]);
+        try std.testing.expectEqual(ref.is_end(cg), M.isEnd(zg));
         if (!M.isEnd(zg)) try std.testing.expectEqual(cg.data.*.val, zg.data.*.val);
     }
 
-    try std.testing.expectEqual(c.b3HullMap_shrink(&c_map), M.shrink(&zig_map));
+    try std.testing.expectEqual(ref.shrink(&c_map), M.shrink(&zig_map));
     try expectSameTable(M, &zig_map, &c_map);
-    try std.testing.expectEqual(c.b3HullMap_reserve(&c_map, 5000), M.reserve(&zig_map, 5000));
+    try std.testing.expectEqual(ref.reserve(&c_map, 5000), M.reserve(&zig_map, 5000));
     try expectSameTable(M, &zig_map, &c_map);
 
     var clone: c.b3HullMap = undefined;
@@ -621,7 +645,7 @@ test "same buckets, metadata and iteration order as hull.c's C b3HullMap" {
     M.cleanup(&clone);
 
     M.cleanup(&zig_map);
-    c.b3HullMap_cleanup(&c_map);
+    ref.cleanup(&c_map);
     try std.testing.expectEqual(@as(i64, 0), c.b3GetByteCount());
 }
 

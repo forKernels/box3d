@@ -121,25 +121,27 @@ pub fn build(b: *std.Build) void {
     // B3_ASSERT is compiled out of the C (NDEBUG); -Dassert=true turns it on in the Zig.
     options.addOption(bool, "assert", b.option(bool, "assert", "Check B3_ASSERT in the Zig ports") orelse false);
 
-    const lib = b.addLibrary(.{
-        .linkage = .static,
-        .name = "box3d",
-        .root_module = b.createModule(.{
-            .root_source_file = b.path("zig/root.zig"),
-            .target = target,
-            .optimize = optimize,
-            .link_libc = true,
-            .imports = &.{
-                .{ .name = "c", .module = c_h.createModule() },
-                .{ .name = "build_options", .module = options.createModule() },
-            },
-        }),
-    });
-    lib.root_module.addIncludePath(b.path("include"));
-    lib.root_module.addIncludePath(b.path("src"));
+    const root: std.Build.Module.CreateOptions = .{
+        .root_source_file = b.path("zig/root.zig"),
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
+        .imports = &.{
+            .{ .name = "c", .module = c_h.createModule() },
+            .{ .name = "build_options", .module = options.createModule() },
+        },
+    };
+    const lib = b.addLibrary(.{ .linkage = .static, .name = "box3d", .root_module = b.createModule(root) });
+    // The ports' own tests: the library's module plus test-only C oracles, kept out of the archive.
+    const zig_test = b.addTest(.{ .name = "box3d-zig-test", .root_module = b.createModule(root) });
+    zig_test.root_module.addCSourceFile(.{ .file = b.path("zig/verstable_ref.c"), .flags = &lib_flags });
     var c_files: std.ArrayList([]const u8) = .empty;
     for (sources) |s| if (!isPorted(s)) c_files.append(b.allocator, s) catch @panic("OOM");
-    lib.root_module.addCSourceFiles(.{ .root = b.path("src"), .files = c_files.items, .flags = &lib_flags });
+    for ([_]*std.Build.Module{ lib.root_module, zig_test.root_module }) |m| {
+        m.addIncludePath(b.path("include"));
+        m.addIncludePath(b.path("src"));
+        m.addCSourceFiles(.{ .root = b.path("src"), .files = c_files.items, .flags = &lib_flags });
+    }
 
     // zig-out/../prebuilt/<target>/libbox3d.a
     const dir = b.fmt("../prebuilt/{s}", .{targetName(target.result)});
@@ -157,5 +159,5 @@ pub fn build(b: *std.Build) void {
     run.setCwd(b.path("test"));
     const test_step = b.step("test", "Upstream's unit tests against the delivered archive, and the Zig ports' own");
     test_step.dependOn(&run.step);
-    test_step.dependOn(&b.addRunArtifact(b.addTest(.{ .name = "box3d-zig-test", .root_module = lib.root_module })).step);
+    test_step.dependOn(&b.addRunArtifact(zig_test).step);
 }
