@@ -141,5 +141,7 @@ pub fn build(b: *std.Build) void {
     t.root_module.linkLibrary(lib);
     const run = b.addRunArtifact(t);
     run.setCwd(b.path("test"));
-    b.step("test", "Upstream's unit tests against the delivered archive").dependOn(&run.step);
+    const test_step = b.step("test", "Upstream's unit tests against the delivered archive, and the Zig ports' own");
+    test_step.dependOn(&run.step);
+    test_step.dependOn(&b.addRunArtifact(b.addTest(.{ .name = "box3d-zig-test", .root_module = lib.root_module })).step);
 }

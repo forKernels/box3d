@@ -24,3 +24,7 @@ comptime {
         _ = @field(ports, name);
     }
 }
+
+test {
+    _ = @import("array.zig");
+}

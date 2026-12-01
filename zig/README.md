@@ -35,6 +35,11 @@ way to native Zig ones.
   `@floatFromInt`). Use wrapping ops (`+%`, `*%`, `<<` on unsigned) only where
   the C relies on wrap (hashes, RNG); elsewhere plain ops, so an overflow that
   would corrupt memory in C panics in ReleaseSafe.
+- **Shared helpers.** `zig/array.zig` is container.h's `b3Array_*` macros, same
+  growth policies: `array.push(&world.bodies, b)` for `b3Array_Push(world->bodies, b)`.
+  `verstable.h` instantiations (name_cache, hull, compound, mesh, recording,
+  replay) go in one generic `zig/verstable.zig`, the same probing and iteration
+  order: whoever ports name_cache.c writes it first.
 - **Asserts.** `B3_ASSERT(x)` is `base.assert(x)`. `B3_CHECK_INPUT` logs with
   `c.b3Log` and returns, as the macro does.
 - **SIMD** (`simd.c`, `wide4.c`, `wide8.c`, the `*_wide.inl`): `@Vector` with
