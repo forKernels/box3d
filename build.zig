@@ -37,6 +37,12 @@ const ported = [_][]const u8{
     "name_cache",
     "recording",
     "replay",
+    "manifold",
+    "mover",
+    "sphere",
+    "capsule",
+    "distance",
+    "hull",
 };
 
 fn isPorted(c_file: []const u8) bool {

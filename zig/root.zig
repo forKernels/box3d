@@ -12,6 +12,12 @@ const ports = .{
     .name_cache = @import("name_cache.zig"),
     .recording = @import("recording.zig"),
     .replay = @import("replay.zig"),
+    .manifold = @import("manifold.zig"),
+    .mover = @import("mover.zig"),
+    .sphere = @import("sphere.zig"),
+    .capsule = @import("capsule.zig"),
+    .distance = @import("distance.zig"),
+    .hull = @import("hull.zig"),
 };
 
 // A name in one list and not the other would drop a C file with no
