@@ -57,7 +57,9 @@ fn free(s: anytype) void {
 // unresolved externs, so simd_sse2.h's b3V32 and b3FloatW4 helpers that mesh.c
 // uses are restated here with the same lane semantics.
 
-const V32 = c.b3V32;
+// c.b3V32 is this vector only on SSE2; elsewhere simd.h makes it a {x, y, z}
+// struct, so the triangle tests go through base's converting wrappers.
+const V32 = @Vector(4, f32);
 const W4 = c.b3FloatW4;
 const zero_v: V32 = @splat(0.0);
 const half_v: V32 = @splat(0.5);
@@ -2417,7 +2419,7 @@ pub export fn b3OverlapMesh(shape: *const c.b3Mesh, shapeTransform: c.b3Transfor
                     const vertex3 = vertices[@intCast(triangle.index3)];
 
                     // Bounding box overlap test in unscaled space
-                    if (c.b3TestBoundsTriangleOverlap(invScaledBoundsCenter, invScaledBoundsExtent, loadV(vertex1), loadV(vertex2), loadV(vertex3))) {
+                    if (base.testBoundsTriangleOverlap(invScaledBoundsCenter, invScaledBoundsExtent, loadV(vertex1), loadV(vertex2), loadV(vertex3))) {
                         // Shape-triangle overlap test in scaled space. Winding order doesn't matter.
                         const triangleVertices = [3]Vec3{ c.b3Mul(meshScale, vertex1), c.b3Mul(meshScale, vertex2), c.b3Mul(meshScale, vertex3) };
                         input.proxyA = .{ .points = &triangleVertices, .count = 3, .radius = 0.0 };
@@ -2517,7 +2519,7 @@ pub export fn b3RayCastMesh(mesh: *const c.b3Mesh, input: *const c.b3RayCastInpu
                     // Collide ray with triangle in scaled space
                     const vertex1, const vertex2, const vertex3 = scaledTriangle(vertices, triangles[triangleIndex], meshScale, ccw);
 
-                    const alpha = c.b3IntersectRayTriangle(rayStart, rayDelta, loadV(vertex1), loadV(vertex2), loadV(vertex3));
+                    const alpha = base.intersectRayTriangle(rayStart, rayDelta, loadV(vertex1), loadV(vertex2), loadV(vertex3));
                     base.assert(0 <= alpha and alpha <= 1.0);
 
                     if (alpha < bestOutput.fraction) {
@@ -2748,7 +2750,7 @@ pub export fn b3CollideMoverAndMesh(planes: [*]c.b3PlaneResult, capacity: c_int,
                     }
 
                     // Test triangle bounds overlap in unscaled space
-                    if (c.b3TestBoundsTriangleOverlap(invScaledBoundsCenter, invScaledBoundsExtent, loadV(vertex1), loadV(vertex2), loadV(vertex3))) {
+                    if (base.testBoundsTriangleOverlap(invScaledBoundsCenter, invScaledBoundsExtent, loadV(vertex1), loadV(vertex2), loadV(vertex3))) {
                         // Compute shape distance in scaled space.
                         const triangleVertices = [3]Vec3{ c.b3Mul(meshScale, vertex1), c.b3Mul(meshScale, vertex2), c.b3Mul(meshScale, vertex3) };
 
@@ -2842,7 +2844,7 @@ pub export fn b3QueryMesh(mesh: *const c.b3Mesh, bounds: AABB, fcn: *const c.b3M
 
                 // Perform triangle overlap test in unscaled space.
                 // todo it is possible that some margins are getting scaled
-                if (c.b3TestBoundsTriangleOverlap(invScaledBoundsCenter, invScaledBoundsExtent, loadV(vertex1), loadV(vertex2), loadV(vertex3))) {
+                if (base.testBoundsTriangleOverlap(invScaledBoundsCenter, invScaledBoundsExtent, loadV(vertex1), loadV(vertex2), loadV(vertex3))) {
                     const a, const b, const cv = scaledTriangle(vertices, triangle, meshScale, ccw);
 
                     const result = fcn(a, b, cv, @intCast(triangleIndex), context);

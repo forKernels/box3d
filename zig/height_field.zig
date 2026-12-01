@@ -144,6 +144,13 @@ inline fn loadV(v: Vec3) V4 {
     return .{ v.x, v.y, v.z, 0 };
 }
 
+const intersectRayTriangle = base.intersectRayTriangle;
+const testBoundsTriangleOverlap = base.testBoundsTriangleOverlap;
+
+/// fopen's FILE*: [*c]FILE where FILE is a struct (MSVCRT, macOS), ?*FILE where
+/// it is opaque (glibc), which a [*c] cannot point to.
+const File = @typeInfo(@TypeOf(c.fopen)).@"fn".return_type.?;
+
 /// _mm_min_ps
 inline fn minV(a: V4, b: V4) V4 {
     return @select(f32, a < b, a, b);
@@ -863,7 +870,7 @@ pub export fn b3ShapeCastHeightField(heightField: *const HeightField, input: *co
 
                 if (isRay) {
                     // Ray cast
-                    var alpha = c.b3IntersectRayTriangle(rayOrigin, rayTranslation, loadV(point11), loadV(point21), loadV(point12));
+                    var alpha = intersectRayTriangle(rayOrigin, rayTranslation, loadV(point11), loadV(point21), loadV(point12));
                     base.assert(0 <= alpha and alpha <= 1.0);
 
                     if (alpha < bestFraction) {
@@ -872,7 +879,7 @@ pub export fn b3ShapeCastHeightField(heightField: *const HeightField, input: *co
                         bestFraction = alpha;
                     }
 
-                    alpha = c.b3IntersectRayTriangle(rayOrigin, rayTranslation, loadV(point22), loadV(point12), loadV(point21));
+                    alpha = intersectRayTriangle(rayOrigin, rayTranslation, loadV(point22), loadV(point12), loadV(point21));
                     base.assert(0 <= alpha and alpha <= 1.0);
 
                     if (alpha < bestFraction) {
@@ -1018,14 +1025,14 @@ pub export fn b3OverlapHeightField(shape: *const HeightField, shapeTransform: c.
             const v21 = loadV(point21);
             const v22 = loadV(point22);
 
-            if (c.b3TestBoundsTriangleOverlap(boundsCenter, boundsExtent, v11, v21, v12)) {
+            if (testBoundsTriangleOverlap(boundsCenter, boundsExtent, v11, v21, v12)) {
                 if (overlapsTriangle(&input, &cache, .{ point11, point21, point12 })) {
                     // overlap detected
                     return true;
                 }
             }
 
-            if (c.b3TestBoundsTriangleOverlap(boundsCenter, boundsExtent, v21, v22, v12)) {
+            if (testBoundsTriangleOverlap(boundsCenter, boundsExtent, v21, v22, v12)) {
                 if (overlapsTriangle(&input, &cache, .{ point22, point12, point21 })) {
                     // overlap detected
                     return true;
@@ -1188,7 +1195,7 @@ pub export fn b3CollideMoverAndHeightField(planes: [*]c.b3PlaneResult, capacity:
             const v21 = loadV(point21);
             const v22 = loadV(point22);
 
-            if (c.b3TestBoundsTriangleOverlap(boundsCenter, boundsExtent, v11, v21, v12)) {
+            if (testBoundsTriangleOverlap(boundsCenter, boundsExtent, v11, v21, v12)) {
                 if (moverTriangle(&distanceInput, &cache, mover, center, .{ point11, point21, point12 })) |output| {
                     planes[ix(planeCount)] = .{
                         .plane = .{ .normal = output.normal, .offset = mover.radius - output.distance },
@@ -1205,7 +1212,7 @@ pub export fn b3CollideMoverAndHeightField(planes: [*]c.b3PlaneResult, capacity:
                 }
             }
 
-            if (c.b3TestBoundsTriangleOverlap(boundsCenter, boundsExtent, v21, v22, v12)) {
+            if (testBoundsTriangleOverlap(boundsCenter, boundsExtent, v21, v22, v12)) {
                 if (moverTriangle(&distanceInput, &cache, mover, center, .{ point22, point12, point21 })) |output| {
                     planes[ix(planeCount)] = .{
                         .plane = .{ .normal = output.normal, .offset = mover.radius - output.distance },
@@ -1325,7 +1332,7 @@ pub export fn b3DumpHeightData(data: *const c.b3HeightFieldDef, fileName: [*:0]c
 
 /// b3LoadHeightField's reader. On a short or malformed file it frees what it allocated and
 /// returns false.
-fn readHeightData(file: [*c]c.FILE, data: *c.b3HeightFieldDef) bool {
+fn readHeightData(file: File, data: *c.b3HeightFieldDef) bool {
     // Read dimensions
     if (c.fscanf(file, "%d %d", &data.countX, &data.countZ) != 2) {
         return false;
