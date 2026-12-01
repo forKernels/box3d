@@ -36,6 +36,7 @@ const ported = [_][]const u8{
     "bitset",
     "constraint_graph",
     "island",
+    "solver_set",
 };
 
 fn isPorted(c_file: []const u8) bool {
