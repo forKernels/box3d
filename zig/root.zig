@@ -9,6 +9,7 @@ pub const std_options: std.Options = .{ .signal_stack_size = null };
 
 const ports = .{
     .bitset = @import("bitset.zig"),
+    .simd = @import("simd.zig"),
 };
 
 // A name in one list and not the other would drop a C file with no
