@@ -38,6 +38,7 @@ const ported = [_][]const u8{
     "triangle_manifold",
     "height_field",
     "name_cache",
+    "compound",
 };
 
 fn isPorted(c_file: []const u8) bool {

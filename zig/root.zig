@@ -13,6 +13,7 @@ const ports = .{
     .triangle_manifold = @import("triangle_manifold.zig"),
     .height_field = @import("height_field.zig"),
     .name_cache = @import("name_cache.zig"),
+    .compound = @import("compound.zig"),
 };
 
 // A name in one list and not the other would drop a C file with no
