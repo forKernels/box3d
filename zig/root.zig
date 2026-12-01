@@ -11,6 +11,15 @@ const ports = .{
     .bitset = @import("bitset.zig"),
     .world_snapshot = @import("world_snapshot.zig"),
     .physics_world = @import("physics_world.zig"),
+    .name_cache = @import("name_cache.zig"),
+    .recording = @import("recording.zig"),
+    .replay = @import("replay.zig"),
+    .manifold = @import("manifold.zig"),
+    .mover = @import("mover.zig"),
+    .sphere = @import("sphere.zig"),
+    .capsule = @import("capsule.zig"),
+    .distance = @import("distance.zig"),
+    .hull = @import("hull.zig"),
 };
 
 // A name in one list and not the other would drop a C file with no
@@ -29,4 +38,5 @@ comptime {
 
 test {
     _ = @import("array.zig");
+    _ = @import("verstable.zig");
 }
