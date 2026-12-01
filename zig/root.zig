@@ -12,6 +12,7 @@ const ports = .{
     .constraint_graph = @import("constraint_graph.zig"),
     .island = @import("island.zig"),
     .solver_set = @import("solver_set.zig"),
+    .contact = @import("contact.zig"),
 };
 
 // A name in one list and not the other would drop a C file with no
