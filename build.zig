@@ -44,6 +44,7 @@ const ported = [_][]const u8{
     "distance_joint",
     "revolute_joint",
     "prismatic_joint",
+    "spherical_joint",
 };
 
 fn isPorted(c_file: []const u8) bool {
