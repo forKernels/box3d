@@ -22,6 +22,7 @@ const ports = .{
     .scheduler = @import("scheduler.zig"),
     .parallel_for = @import("parallel_for.zig"),
     .broad_phase = @import("broad_phase.zig"),
+    .solver = @import("solver.zig"),
 };
 
 // A name in one list and not the other would drop a C file with no
