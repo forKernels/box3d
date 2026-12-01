@@ -15,8 +15,8 @@ const V = @Vector(4, f32);
 
 const arch = builtin.cpu.arch;
 /// core.h: B3_SIMD_SSE2 (x86, x86-64, wasm) and B3_SIMD_HAS_WIDTH_8 (x86 only).
-const sse2 = arch.isX86() or arch.isWasm();
-const has_width_8 = arch.isX86();
+pub const sse2 = arch.isX86() or arch.isWasm();
+pub const has_width_8 = arch.isX86();
 
 var simd_width: c.b3AtomicInt = .{};
 
