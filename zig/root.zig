@@ -18,6 +18,7 @@ const ports = .{
     .types = @import("types.zig"),
     .math_functions = @import("math_functions.zig"),
     .aabb = @import("aabb.zig"),
+    .timer = @import("timer.zig"),
 };
 
 // A name in one list and not the other would drop a C file with no
