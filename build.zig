@@ -45,6 +45,7 @@ const ported = [_][]const u8{
     "aabb",
     "timer",
     "scheduler",
+    "parallel_for",
 };
 
 fn isPorted(c_file: []const u8) bool {
