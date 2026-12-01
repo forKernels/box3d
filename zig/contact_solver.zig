@@ -19,19 +19,19 @@ const sim_enable_hit_event: u32 = c.b3_simEnableHitEvent;
 
 // The length-unit constants of constants.h / contact_solver.h; B3_LINEAR_SLOP calls
 // b3GetLengthUnitsPerMeter(), so translate-c cannot fold them.
-fn linearSlop() f32 {
+pub fn linearSlop() f32 {
     return 0.005 * c.b3GetLengthUnitsPerMeter();
 }
 
-fn speculativeDistance() f32 {
+pub fn speculativeDistance() f32 {
     return 4.0 * linearSlop();
 }
 
-fn toiRigidSeparation() f32 {
+pub fn toiRigidSeparation() f32 {
     return 0.01 * linearSlop();
 }
 
-fn toiRigidSeparationLimit() f32 {
+pub fn toiRigidSeparationLimit() f32 {
     return -(1.0 * linearSlop()) - linearSlop();
 }
 
@@ -283,7 +283,6 @@ pub export fn b3WarmStartContacts_Overflow(context: *c.b3StepContext) void {
         var linearImpulse = c.b3Vec3_zero;
         var angularImpulseA = c.b3Vec3_zero;
         var angularImpulseB = c.b3Vec3_zero;
-
 
         for (items(contactConstraint.constraints, contactConstraint.manifoldCount)) |*constraint| {
             // Normal impulses
