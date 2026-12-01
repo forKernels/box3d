@@ -103,3 +103,66 @@ pub fn linearSlop() f32 {
 pub fn huge() f32 {
     return (if (@hasDecl(c, "BOX3D_DOUBLE_PRECISION")) 1.0e9 else 1.0e5) * c.b3GetLengthUnitsPerMeter();
 }
+
+// base.c's b3Atan2 is mistranslated: translate-c prints the float literals in
+// inline function bodies to six decimals (0.024840285f became 0.02484), so it
+// is not the C's arithmetic. b3GetTwistAngle and b3GetSwingAngle call it.
+// These three copy include/box3d/math_functions.h with its literals intact.
+
+/// b3Atan2.
+pub fn atan2(y: f32, x: f32) f32 {
+    // Added check for (0,0) to match atan2f and avoid NaN
+    if (x == 0.0 and y == 0.0) {
+        return 0.0;
+    }
+
+    const ax = c.b3AbsFloat(x);
+    const ay = c.b3AbsFloat(y);
+    const mx = c.b3MaxFloat(ay, ax);
+    const mn = c.b3MinFloat(ay, ax);
+    const a = mn / mx;
+
+    // Minimax polynomial approximation to atan(a) on [0,1]
+    const s = a * a;
+    const C = s * a;
+    const q = s * s;
+    var r: f32 = 0.024840285 * q + 0.18681418;
+    const t: f32 = -0.094097948 * q - 0.33213072;
+    r = r * s + t;
+    r = r * C + a;
+
+    // Map to full circle
+    if (ay > ax) {
+        r = 1.57079637 - r;
+    }
+
+    if (x < 0) {
+        r = 3.14159274 - r;
+    }
+
+    if (y < 0) {
+        r = -r;
+    }
+
+    return r;
+}
+
+/// b3GetTwistAngle.
+pub fn twistAngle(q: c.b3Quat) f32 {
+    // Account for polarity to keep the twist angle in range.
+    // This is simpler than asking the user to check polarity or unwinding.
+    var twist = if (q.s < 0.0) atan2(-q.v.z, -q.s) else atan2(q.v.z, q.s);
+    twist *= 2.0;
+    base.assert(-c.B3_PI <= twist and twist <= c.B3_PI);
+    return twist;
+}
+
+/// b3GetSwingAngle.
+pub fn swingAngle(q: c.b3Quat) f32 {
+    // Polarity should not matter because all terms are squared.
+    const x = @sqrt(q.v.z * q.v.z + q.s * q.s);
+    const y = @sqrt(q.v.x * q.v.x + q.v.y * q.v.y);
+    const swing = 2.0 * atan2(y, x);
+    base.assert(0.0 <= swing and swing <= c.B3_PI);
+    return swing;
+}

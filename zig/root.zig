@@ -17,6 +17,7 @@ const ports = .{
     .motion_lock_joint = @import("motion_lock_joint.zig"),
     .tire_joint = @import("tire_joint.zig"),
     .distance_joint = @import("distance_joint.zig"),
+    .revolute_joint = @import("revolute_joint.zig"),
 };
 
 // A name in one list and not the other would drop a C file with no
