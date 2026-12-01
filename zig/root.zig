@@ -20,6 +20,7 @@ const ports = .{
     .revolute_joint = @import("revolute_joint.zig"),
     .prismatic_joint = @import("prismatic_joint.zig"),
     .spherical_joint = @import("spherical_joint.zig"),
+    .wheel_joint = @import("wheel_joint.zig"),
 };
 
 // A name in one list and not the other would drop a C file with no
