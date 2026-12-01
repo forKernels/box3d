@@ -35,6 +35,7 @@ const sources = [_][]const u8{
 const ported = [_][]const u8{
     "bitset",
     "world_snapshot",
+    "physics_world",
 };
 
 fn isPorted(c_file: []const u8) bool {
