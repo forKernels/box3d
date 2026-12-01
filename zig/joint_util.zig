@@ -92,3 +92,14 @@ pub fn storeAngularVelocity(s: *c.b3BodyState, w: c.b3Vec3) void {
 pub fn storeLinearVelocity(s: *c.b3BodyState, v: c.b3Vec3) void {
     if (isDynamic(s)) s.linearVelocity = v;
 }
+
+/// B3_LINEAR_SLOP. constants.h's macro calls b3GetLengthUnitsPerMeter(), so
+/// translate-c cannot make it a const.
+pub fn linearSlop() f32 {
+    return 0.005 * c.b3GetLengthUnitsPerMeter();
+}
+
+/// B3_HUGE, for the same reason; its scale follows BOX3D_DOUBLE_PRECISION as constants.h does.
+pub fn huge() f32 {
+    return (if (@hasDecl(c, "BOX3D_DOUBLE_PRECISION")) 1.0e9 else 1.0e5) * c.b3GetLengthUnitsPerMeter();
+}
