@@ -26,6 +26,23 @@ const sources = [_][]const u8{
     "wheel_joint.c",      "wide4.c",             "wide8.c",           "world_snapshot.c",
 };
 
+/// The Zig port, strangler style: each name is a src/<name>.c that
+/// zig/<name>.zig replaces with the same C ABI (export fn / export var under
+/// the C names), sharing the C struct layouts through translate-c of
+/// zig/box3d_c.h. A port lands only with `zig build test` green: upstream's
+/// suite, determinism hashes included. zig/root.zig imports each one and
+/// refuses to compile if the two lists differ.
+const ported = [_][]const u8{
+    "bitset",
+};
+
+fn isPorted(c_file: []const u8) bool {
+    for (ported) |p| {
+        if (c_file.len == p.len + 2 and std.mem.startsWith(u8, c_file, p)) return true;
+    }
+    return false;
+}
+
 const test_sources = [_][]const u8{
     "main.c",              "test_allocator.c",   "test_bitset.c",       "test_body.c",
     "test_body_query.c",   "test_broad_phase.c", "test_collision.c",    "test_compound.c",
@@ -74,14 +91,41 @@ pub fn build(b: *std.Build) void {
     const optimize = b.option(std.builtin.OptimizeMode, "optimize", "Default ReleaseSafe") orelse
         std.builtin.OptimizeMode.ReleaseSafe;
 
+    // The C headers as Zig: the ports read and write the very structs the
+    // remaining C files use. Same defines as the C side (NDEBUG).
+    const c_h = b.addTranslateC(.{
+        .root_source_file = b.path("zig/box3d_c.h"),
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
+    });
+    c_h.addIncludePath(b.path("include"));
+    c_h.addIncludePath(b.path("src"));
+    c_h.defineCMacro("NDEBUG", null);
+    const options = b.addOptions();
+    options.addOption([]const []const u8, "ported", &ported);
+    // B3_ASSERT is compiled out of the C (NDEBUG); -Dassert=true turns it on in the Zig.
+    options.addOption(bool, "assert", b.option(bool, "assert", "Check B3_ASSERT in the Zig ports") orelse false);
+
     const lib = b.addLibrary(.{
         .linkage = .static,
         .name = "box3d",
-        .root_module = b.createModule(.{ .target = target, .optimize = optimize, .link_libc = true }),
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("zig/root.zig"),
+            .target = target,
+            .optimize = optimize,
+            .link_libc = true,
+            .imports = &.{
+                .{ .name = "c", .module = c_h.createModule() },
+                .{ .name = "build_options", .module = options.createModule() },
+            },
+        }),
     });
     lib.root_module.addIncludePath(b.path("include"));
     lib.root_module.addIncludePath(b.path("src"));
-    lib.root_module.addCSourceFiles(.{ .root = b.path("src"), .files = &sources, .flags = &lib_flags });
+    var c_files: std.ArrayList([]const u8) = .empty;
+    for (sources) |s| if (!isPorted(s)) c_files.append(b.allocator, s) catch @panic("OOM");
+    lib.root_module.addCSourceFiles(.{ .root = b.path("src"), .files = c_files.items, .flags = &lib_flags });
 
     // zig-out/../prebuilt/<target>/libbox3d.a
     const dir = b.fmt("../prebuilt/{s}", .{targetName(target.result)});
