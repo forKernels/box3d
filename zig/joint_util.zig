@@ -1,6 +1,6 @@
 //! What the joint ports share: the shape every b3Prepare/WarmStart/Solve*Joint
 //! opens and closes with, and the B3_CHECK_INPUT / B3_REC macros of the setters.
-//! No float math lives here, so no joint's operation order depends on it.
+//! The only float math here is the exact b3Atan2 family at the end.
 const std = @import("std");
 const base = @import("base.zig");
 const array = @import("array.zig");
@@ -26,6 +26,17 @@ pub fn rec(world: *c.b3World, comptime name: []const u8, args: anytype) void {
     var recArgs = std.mem.zeroes(Args);
     inline for (names, 0..) |field, i| @field(recArgs, field) = args[i];
     @field(c, "b3RecWrite_" ++ name)(world.recording, &recArgs);
+}
+
+/// B3_REC_CREATE(world, Name, id, args...): a create op and the id it returned.
+pub fn recCreate(world: *c.b3World, comptime name: []const u8, id: anytype, args: anytype) void {
+    if (world.recording == null) return;
+    const Args = @field(c, "b3RecArgs_" ++ name);
+    const names = @typeInfo(Args).@"struct".field_names;
+    comptime std.debug.assert(names.len == args.len);
+    var recArgs = std.mem.zeroes(Args);
+    inline for (names, 0..) |field, i| @field(recArgs, field) = args[i];
+    @field(c, "b3RecWriteRet_" ++ name)(world.recording, &recArgs, id);
 }
 
 /// The type-checked joint sim the b3*Joint_* setters and getters work on.
@@ -106,8 +117,8 @@ pub fn huge() f32 {
 
 // base.c's b3Atan2 is mistranslated: translate-c prints the float literals in
 // inline function bodies to six decimals (0.024840285f became 0.02484), so it
-// is not the C's arithmetic. b3GetTwistAngle and b3GetSwingAngle call it.
-// These three copy include/box3d/math_functions.h with its literals intact.
+// is not the C's arithmetic. b3GetTwistAngle, b3GetSwingAngle and b3GetQuatAngle call it.
+// These copy include/box3d/math_functions.h with its literals intact.
 
 /// b3Atan2.
 pub fn atan2(y: f32, x: f32) f32 {
@@ -165,4 +176,10 @@ pub fn swingAngle(q: c.b3Quat) f32 {
     const swing = 2.0 * atan2(y, x);
     base.assert(0.0 <= swing and swing <= c.B3_PI);
     return swing;
+}
+
+/// b3GetQuatAngle.
+pub fn quatAngle(q: c.b3Quat) f32 {
+    const length = @sqrt(q.v.x * q.v.x + q.v.y * q.v.y + q.v.z * q.v.z);
+    return 2.0 * atan2(length, q.s);
 }
