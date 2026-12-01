@@ -47,9 +47,56 @@ const ported = [_][]const u8{
     "spherical_joint",
     "wheel_joint",
     "joint",
+    "mesh",
+    "mesh_contact",
+    "name_cache",
+    "recording",
+    "replay",
+    "manifold",
+    "mover",
+    "sphere",
+    "capsule",
+    "distance",
+    "hull",
+    "world_snapshot",
+    "physics_world",
+    "simd",
+    "contact_solver",
+    "convex_manifold",
+    "wide4",
+    "wide8",
+    "dynamic_tree",
+    "triangle_manifold",
+    "height_field",
+    "compound",
+    "core",
+    "arena_allocator",
+    "block_allocator",
+    "id_pool",
+    "table",
+    "types",
+    "math_functions",
+    "aabb",
+    "timer",
+    "scheduler",
+    "parallel_for",
+    "broad_phase",
+    "solver",
 };
 
-fn isPorted(c_file: []const u8) bool {
+/// x86_64 outside Windows (the SysV ABI: linX86, Intel macOS) ships the C.
+/// Zig 0.17.0 mis-lowers a callconv(.c) fn returning a struct by sret with 3+
+/// by-value {f32,f32,f32} args there: on linux in every release mode, on macos
+/// in Debug too (LLVM "Do not know how to widen this operator's operand", a
+/// #dbg_declare verifier error, or "Invalid record"). Windows x64, aarch64 and
+/// Zig 0.16 are fine.
+/// shortcut: whole target on C, drop this once a Zig release builds the ports there.
+fn zigPorts(t: std.Target) bool {
+    return !(t.cpu.arch == .x86_64 and t.os.tag != .windows);
+}
+
+fn isPorted(c_file: []const u8, zig_ports: bool) bool {
+    if (!zig_ports) return false;
     for (ported) |p| {
         if (c_file.len == p.len + 2 and std.mem.startsWith(u8, c_file, p)) return true;
     }
@@ -115,30 +162,47 @@ pub fn build(b: *std.Build) void {
     c_h.addIncludePath(b.path("include"));
     c_h.addIncludePath(b.path("src"));
     c_h.defineCMacro("NDEBUG", null);
+    // translate-c prints float literals in inline bodies with six decimals
+    // (b3Atan2's 0.024840285f -> 0.02484); put the headers' exact text back.
+    const exact = b.addRunArtifact(b.addExecutable(.{
+        .name = "exact_floats",
+        .root_module = b.createModule(.{ .root_source_file = b.path("zig/tools/exact_floats.zig"), .target = b.graph.host }),
+    }));
+    exact.addFileArg(c_h.getOutput());
+    const c_zig = exact.addOutputFileArg("box3d_c.zig");
+    exact.addDirectoryArg(b.path("include/box3d"));
+    exact.addDirectoryArg(b.path("src"));
+    const c_mod = b.createModule(.{ .root_source_file = c_zig, .target = target, .optimize = optimize, .link_libc = true });
+    const zig_ports = zigPorts(target.result);
     const options = b.addOptions();
     options.addOption([]const []const u8, "ported", &ported);
+    options.addOption(bool, "zig_ports", zig_ports);
     // B3_ASSERT is compiled out of the C (NDEBUG); -Dassert=true turns it on in the Zig.
     options.addOption(bool, "assert", b.option(bool, "assert", "Check B3_ASSERT in the Zig ports") orelse false);
 
-    const lib = b.addLibrary(.{
-        .linkage = .static,
-        .name = "box3d",
-        .root_module = b.createModule(.{
-            .root_source_file = b.path("zig/root.zig"),
-            .target = target,
-            .optimize = optimize,
-            .link_libc = true,
-            .imports = &.{
-                .{ .name = "c", .module = c_h.createModule() },
-                .{ .name = "build_options", .module = options.createModule() },
-            },
-        }),
-    });
-    lib.root_module.addIncludePath(b.path("include"));
-    lib.root_module.addIncludePath(b.path("src"));
+    const root: std.Build.Module.CreateOptions = .{
+        .root_source_file = b.path("zig/root.zig"),
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
+        // Same linkability rule as lib_flags' -fno-stack-protector.
+        .stack_protector = false,
+        .imports = &.{
+            .{ .name = "c", .module = c_mod },
+            .{ .name = "build_options", .module = options.createModule() },
+        },
+    };
+    const lib = b.addLibrary(.{ .linkage = .static, .name = "box3d", .root_module = b.createModule(root) });
+    // The ports' own tests: the library's module plus test-only C oracles, kept out of the archive.
+    const zig_test = b.addTest(.{ .name = "box3d-zig-test", .root_module = b.createModule(root) });
+    zig_test.root_module.addCSourceFile(.{ .file = b.path("zig/verstable_ref.c"), .flags = &lib_flags });
     var c_files: std.ArrayList([]const u8) = .empty;
-    for (sources) |s| if (!isPorted(s)) c_files.append(b.allocator, s) catch @panic("OOM");
-    lib.root_module.addCSourceFiles(.{ .root = b.path("src"), .files = c_files.items, .flags = &lib_flags });
+    for (sources) |s| if (!isPorted(s, zig_ports)) c_files.append(b.allocator, s) catch @panic("OOM");
+    for ([_]*std.Build.Module{ lib.root_module, zig_test.root_module }) |m| {
+        m.addIncludePath(b.path("include"));
+        m.addIncludePath(b.path("src"));
+        m.addCSourceFiles(.{ .root = b.path("src"), .files = c_files.items, .flags = &lib_flags });
+    }
 
     // zig-out/../prebuilt/<target>/libbox3d.a
     const dir = b.fmt("../prebuilt/{s}", .{targetName(target.result)});
@@ -156,5 +220,6 @@ pub fn build(b: *std.Build) void {
     run.setCwd(b.path("test"));
     const test_step = b.step("test", "Upstream's unit tests against the delivered archive, and the Zig ports' own");
     test_step.dependOn(&run.step);
-    test_step.dependOn(&b.addRunArtifact(b.addTest(.{ .name = "box3d-zig-test", .root_module = lib.root_module })).step);
+    // Where the archive is all C there are no ports for these tests to cover.
+    if (zig_ports) test_step.dependOn(&b.addRunArtifact(zig_test).step);
 }
