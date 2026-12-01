@@ -9,6 +9,8 @@ pub const std_options: std.Options = .{ .signal_stack_size = null };
 
 const ports = .{
     .bitset = @import("bitset.zig"),
+    .mesh = @import("mesh.zig"),
+    .mesh_contact = @import("mesh_contact.zig"),
     .name_cache = @import("name_cache.zig"),
     .recording = @import("recording.zig"),
     .replay = @import("replay.zig"),
