@@ -15,6 +15,7 @@ const ports = .{
     .sphere = @import("sphere.zig"),
     .capsule = @import("capsule.zig"),
     .distance = @import("distance.zig"),
+    .hull = @import("hull.zig"),
 };
 
 // A name in one list and not the other would drop a C file with no
