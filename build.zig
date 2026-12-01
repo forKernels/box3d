@@ -56,6 +56,19 @@ const ported = [_][]const u8{
     "triangle_manifold",
     "height_field",
     "compound",
+    "core",
+    "arena_allocator",
+    "block_allocator",
+    "id_pool",
+    "table",
+    "types",
+    "math_functions",
+    "aabb",
+    "timer",
+    "scheduler",
+    "parallel_for",
+    "broad_phase",
+    "solver",
 };
 
 fn isPorted(c_file: []const u8) bool {

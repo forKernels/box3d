@@ -31,11 +31,25 @@ const ports = .{
     .triangle_manifold = @import("triangle_manifold.zig"),
     .height_field = @import("height_field.zig"),
     .compound = @import("compound.zig"),
+    .core = @import("core.zig"),
+    .arena_allocator = @import("arena_allocator.zig"),
+    .block_allocator = @import("block_allocator.zig"),
+    .id_pool = @import("id_pool.zig"),
+    .table = @import("table.zig"),
+    .types = @import("types.zig"),
+    .math_functions = @import("math_functions.zig"),
+    .aabb = @import("aabb.zig"),
+    .timer = @import("timer.zig"),
+    .scheduler = @import("scheduler.zig"),
+    .parallel_for = @import("parallel_for.zig"),
+    .broad_phase = @import("broad_phase.zig"),
+    .solver = @import("solver.zig"),
 };
 
 // A name in one list and not the other would drop a C file with no
 // replacement, or link both: refuse to compile instead.
 comptime {
+    @setEvalBranchQuota(100_000); // ported x ports string compares
     for (build_options.ported) |name| {
         if (!@hasField(@TypeOf(ports), name)) @compileError("build.zig ports " ++ name ++ " but zig/root.zig does not import it");
     }
