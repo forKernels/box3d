@@ -11,6 +11,7 @@ const ports = .{
     .bitset = @import("bitset.zig"),
     .dynamic_tree = @import("dynamic_tree.zig"),
     .triangle_manifold = @import("triangle_manifold.zig"),
+    .height_field = @import("height_field.zig"),
 };
 
 // A name in one list and not the other would drop a C file with no
