@@ -11,6 +11,7 @@ const ports = .{
     .bitset = @import("bitset.zig"),
     .weld_joint = @import("weld_joint.zig"),
     .parallel_joint = @import("parallel_joint.zig"),
+    .mover_joint = @import("mover_joint.zig"),
 };
 
 // A name in one list and not the other would drop a C file with no

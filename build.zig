@@ -36,6 +36,7 @@ const ported = [_][]const u8{
     "bitset",
     "weld_joint",
     "parallel_joint",
+    "mover_joint",
 };
 
 fn isPorted(c_file: []const u8) bool {
