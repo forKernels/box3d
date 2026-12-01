@@ -1,7 +1,6 @@
 //! Port of src/compound.c: the compound shape. Capsule, hull, mesh and sphere children packed
 //! into one blob with a baked dynamic tree; queries walk a tree view over that blob.
 const std = @import("std");
-const builtin = @import("builtin");
 const base = @import("base.zig");
 const c = base.c;
 const verstable = @import("verstable.zig");
@@ -199,80 +198,8 @@ pub export fn b3GetCompoundChild(compound: *const Compound, childIndexIn: c_int)
     return childShape("sphere", sphere.sphere, c.b3Transform_identity, &sphere.materialIndex, 1, c.b3_sphereShape);
 }
 
-// verstable.h's vt_wyhash: Wyhash with the default seed and secret, in native byte order
-// and without the 32-bit path.
-
-fn wymum(a: *u64, b: *u64) void {
-    const r = @as(u128, a.*) * b.*;
-    a.* = @truncate(r);
-    b.* = @truncate(r >> 64);
-}
-
-fn wymix(a: u64, b: u64) u64 {
-    var x = a;
-    var y = b;
-    wymum(&x, &y);
-    return x ^ y;
-}
-
-fn wyr8(p: [*]const u8) u64 {
-    return std.mem.readInt(u64, p[0..8], builtin.cpu.arch.endian());
-}
-
-fn wyr4(p: [*]const u8) u64 {
-    return std.mem.readInt(u32, p[0..4], builtin.cpu.arch.endian());
-}
-
-fn wyr3(p: [*]const u8, k: usize) u64 {
-    return (@as(u64, p[0]) << 16) | (@as(u64, p[k >> 1]) << 8) | p[k - 1];
-}
-
-fn wyhash(key: [*]const u8, len: usize) u64 {
-    var p = key;
-    var seed: u64 = 0xca813bf4c7abf0a9;
-    var a: u64 = 0;
-    var b: u64 = 0;
-    if (len <= 16) {
-        if (len >= 4) {
-            a = (wyr4(p) << 32) | wyr4(p + ((len >> 3) << 2));
-            b = (wyr4(p + len - 4) << 32) | wyr4(p + len - 4 - ((len >> 3) << 2));
-        } else if (len > 0) {
-            a = wyr3(p, len);
-        }
-    } else {
-        var i = len;
-        if (i >= 48) {
-            var see1 = seed;
-            var see2 = seed;
-            while (true) {
-                seed = wymix(wyr8(p) ^ 0x8bb84b93962eacc9, wyr8(p + 8) ^ seed);
-                see1 = wymix(wyr8(p + 16) ^ 0x4b33a62ed433d4a3, wyr8(p + 24) ^ see1);
-                see2 = wymix(wyr8(p + 32) ^ 0x4d5a2da51de1aa47, wyr8(p + 40) ^ see2);
-                p += 48;
-                i -= 48;
-                if (i < 48) break;
-            }
-            seed ^= see1 ^ see2;
-        }
-
-        while (i > 16) {
-            seed = wymix(wyr8(p) ^ 0x8bb84b93962eacc9, wyr8(p + 8) ^ seed);
-            i -= 16;
-            p += 16;
-        }
-
-        a = wyr8(p + i - 16);
-        b = wyr8(p + i - 8);
-    }
-
-    a ^= 0x8bb84b93962eacc9;
-    b ^= seed;
-    wymum(&a, &b);
-    return wymix(a ^ 0x2d358dccaa6c78a5 ^ len, b ^ 0x8bb84b93962eacc9);
-}
-
 fn hashMesh(mesh: *const c.b3MeshData) u64 {
-    return wyhash(@ptrCast(mesh), ix(mesh.byteCount));
+    return verstable.wyhash(@ptrCast(mesh), ix(mesh.byteCount));
 }
 
 fn compareMeshes(mesh1: *const c.b3MeshData, mesh2: *const c.b3MeshData) bool {
@@ -293,7 +220,7 @@ fn compareMeshes(mesh1: *const c.b3MeshData, mesh2: *const c.b3MeshData) bool {
 fn hashMaterial(material: *const Material) u64 {
     base.assert(material.padding == 0);
 
-    return wyhash(std.mem.asBytes(material), @sizeOf(Material));
+    return verstable.wyhash(std.mem.asBytes(material), @sizeOf(Material));
 }
 
 fn compareMaterials(mat1: *const Material, mat2: *const Material) bool {
@@ -958,33 +885,4 @@ pub export fn b3CollideMoverAndCompound(planes: [*]c.b3PlaneResult, capacity: c_
     _ = c.b3TreeView_Query(&view, aabb, ~@as(u64, 0), false, &moverCallback, &context);
 
     return context.planeCount;
-}
-
-test "wyhash matches verstable.h's vt_wyhash" {
-    // From the C vt_wyhash over bytes i * 37 + 11, at lengths covering each branch.
-    const vectors = [_]struct { usize, u64 }{
-        .{ 0, 0x93228a4de0eec5a2 },
-        .{ 1, 0x568a86e1eb48f85e },
-        .{ 2, 0x62c4d2cf0cabaa7a },
-        .{ 3, 0x918ad54113cd1ff2 },
-        .{ 4, 0xbac5b23f59b4caf8 },
-        .{ 7, 0xfab2f1a798eef84a },
-        .{ 8, 0x96d6d732417cc1a2 },
-        .{ 15, 0x0459ae885ccf293e },
-        .{ 16, 0x857e6cd92961fb56 },
-        .{ 17, 0x32fac1e1afce6651 },
-        .{ 24, 0x4e7603c3af1f98da },
-        .{ 40, 0x9f501a5f25c94265 },
-        .{ 47, 0x5e47a6d38eab463c },
-        .{ 48, 0x62a44d0c6ca2649d },
-        .{ 49, 0x1a9006c8dc3539ed },
-        .{ 95, 0xa4e4944486363386 },
-        .{ 96, 0x85642ae2fd8ae29f },
-        .{ 100, 0xd31625fee79b7998 },
-        .{ 152, 0x7b9196be23f52a80 },
-        .{ 200, 0x405e0f6d28e91f2e },
-    };
-    var bytes: [200]u8 = undefined;
-    for (&bytes, 0..) |*byte, i| byte.* = @truncate(i * 37 + 11);
-    for (vectors) |v| try std.testing.expectEqual(v[1], wyhash(&bytes, v[0]));
 }
