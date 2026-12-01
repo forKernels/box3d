@@ -9,6 +9,13 @@ pub const std_options: std.Options = .{ .signal_stack_size = null };
 
 const ports = .{
     .bitset = @import("bitset.zig"),
+    .constraint_graph = @import("constraint_graph.zig"),
+    .island = @import("island.zig"),
+    .solver_set = @import("solver_set.zig"),
+    .contact = @import("contact.zig"),
+    .sensor = @import("sensor.zig"),
+    .shape = @import("shape.zig"),
+    .body = @import("body.zig"),
     .mesh = @import("mesh.zig"),
     .mesh_contact = @import("mesh_contact.zig"),
     .name_cache = @import("name_cache.zig"),
