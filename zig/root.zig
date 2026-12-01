@@ -12,6 +12,7 @@ const ports = .{
     .name_cache = @import("name_cache.zig"),
     .core = @import("core.zig"),
     .arena_allocator = @import("arena_allocator.zig"),
+    .block_allocator = @import("block_allocator.zig"),
 };
 
 // A name in one list and not the other would drop a C file with no
