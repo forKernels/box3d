@@ -15,6 +15,7 @@ const ports = .{
     .block_allocator = @import("block_allocator.zig"),
     .id_pool = @import("id_pool.zig"),
     .table = @import("table.zig"),
+    .types = @import("types.zig"),
 };
 
 // A name in one list and not the other would drop a C file with no

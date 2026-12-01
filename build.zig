@@ -40,6 +40,7 @@ const ported = [_][]const u8{
     "block_allocator",
     "id_pool",
     "table",
+    "types",
 };
 
 fn isPorted(c_file: []const u8) bool {
