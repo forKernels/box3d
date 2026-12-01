@@ -34,6 +34,7 @@ const sources = [_][]const u8{
 /// refuses to compile if the two lists differ.
 const ported = [_][]const u8{
     "bitset",
+    "constraint_graph",
 };
 
 fn isPorted(c_file: []const u8) bool {
