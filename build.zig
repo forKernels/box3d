@@ -37,6 +37,7 @@ const ported = [_][]const u8{
     "dynamic_tree",
     "triangle_manifold",
     "height_field",
+    "name_cache",
 };
 
 fn isPorted(c_file: []const u8) bool {

@@ -12,6 +12,7 @@ const ports = .{
     .dynamic_tree = @import("dynamic_tree.zig"),
     .triangle_manifold = @import("triangle_manifold.zig"),
     .height_field = @import("height_field.zig"),
+    .name_cache = @import("name_cache.zig"),
 };
 
 // A name in one list and not the other would drop a C file with no
@@ -30,4 +31,5 @@ comptime {
 
 test {
     _ = @import("array.zig");
+    _ = @import("verstable.zig");
 }
