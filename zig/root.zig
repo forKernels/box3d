@@ -11,6 +11,7 @@ const ports = .{
     .bitset = @import("bitset.zig"),
     .simd = @import("simd.zig"),
     .contact_solver = @import("contact_solver.zig"),
+    .convex_manifold = @import("convex_manifold.zig"),
 };
 
 // A name in one list and not the other would drop a C file with no

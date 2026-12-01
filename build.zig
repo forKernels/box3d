@@ -36,6 +36,7 @@ const ported = [_][]const u8{
     "bitset",
     "simd",
     "contact_solver",
+    "convex_manifold",
 };
 
 fn isPorted(c_file: []const u8) bool {
