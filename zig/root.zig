@@ -16,6 +16,7 @@ const ports = .{
     .id_pool = @import("id_pool.zig"),
     .table = @import("table.zig"),
     .types = @import("types.zig"),
+    .math_functions = @import("math_functions.zig"),
 };
 
 // A name in one list and not the other would drop a C file with no

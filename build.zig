@@ -41,6 +41,7 @@ const ported = [_][]const u8{
     "id_pool",
     "table",
     "types",
+    "math_functions",
 };
 
 fn isPorted(c_file: []const u8) bool {
