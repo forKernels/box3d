@@ -43,6 +43,8 @@ const ported = [_][]const u8{
     "capsule",
     "distance",
     "hull",
+    "world_snapshot",
+    "physics_world",
 };
 
 fn isPorted(c_file: []const u8) bool {
