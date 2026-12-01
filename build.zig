@@ -52,6 +52,10 @@ const ported = [_][]const u8{
     "convex_manifold",
     "wide4",
     "wide8",
+    "dynamic_tree",
+    "triangle_manifold",
+    "height_field",
+    "compound",
 };
 
 fn isPorted(c_file: []const u8) bool {

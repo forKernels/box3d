@@ -27,6 +27,10 @@ const ports = .{
     .convex_manifold = @import("convex_manifold.zig"),
     .wide4 = @import("wide4.zig"),
     .wide8 = @import("wide8.zig"),
+    .dynamic_tree = @import("dynamic_tree.zig"),
+    .triangle_manifold = @import("triangle_manifold.zig"),
+    .height_field = @import("height_field.zig"),
+    .compound = @import("compound.zig"),
 };
 
 // A name in one list and not the other would drop a C file with no
