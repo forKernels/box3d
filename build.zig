@@ -39,6 +39,15 @@ const ported = [_][]const u8{
     "convex_manifold",
     "wide4",
     "wide8",
+    "name_cache",
+    "recording",
+    "replay",
+    "manifold",
+    "mover",
+    "sphere",
+    "capsule",
+    "distance",
+    "hull",
 };
 
 fn isPorted(c_file: []const u8) bool {
@@ -107,6 +116,17 @@ pub fn build(b: *std.Build) void {
     c_h.addIncludePath(b.path("include"));
     c_h.addIncludePath(b.path("src"));
     c_h.defineCMacro("NDEBUG", null);
+    // translate-c prints float literals in inline bodies with six decimals
+    // (b3Atan2's 0.024840285f -> 0.02484); put the headers' exact text back.
+    const exact = b.addRunArtifact(b.addExecutable(.{
+        .name = "exact_floats",
+        .root_module = b.createModule(.{ .root_source_file = b.path("zig/tools/exact_floats.zig"), .target = b.graph.host }),
+    }));
+    exact.addFileArg(c_h.getOutput());
+    const c_zig = exact.addOutputFileArg("box3d_c.zig");
+    exact.addDirectoryArg(b.path("include/box3d"));
+    exact.addDirectoryArg(b.path("src"));
+    const c_mod = b.createModule(.{ .root_source_file = c_zig, .target = target, .optimize = optimize, .link_libc = true });
     const options = b.addOptions();
     options.addOption([]const []const u8, "ported", &ported);
     // B3_ASSERT is compiled out of the C (NDEBUG); -Dassert=true turns it on in the Zig.
@@ -121,7 +141,7 @@ pub fn build(b: *std.Build) void {
             .optimize = optimize,
             .link_libc = true,
             .imports = &.{
-                .{ .name = "c", .module = c_h.createModule() },
+                .{ .name = "c", .module = c_mod },
                 .{ .name = "build_options", .module = options.createModule() },
             },
         }),
