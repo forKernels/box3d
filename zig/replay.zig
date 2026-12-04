@@ -1899,7 +1899,11 @@ pub export fn b3RecPlayer_SeekFrame(player: ?*Player, targetFrame: c_int) void {
 }
 
 pub export fn b3RecPlayer_GetWorldId(player: ?*const Player) c.b3WorldId {
-    return if (player) |p| p.rdr.replayWorldId else c.b3_nullWorldId;
+    // Not `return if (player) |p| ... else c.b3_nullWorldId`: Zig 0.17 on aarch64, in every
+    // release mode, returns garbage for that shape when the result is a 4-byte extern struct
+    // (C saw {0,0} for a live world; Debug and Zig 0.16 are right). The orelse form is right.
+    const p = player orelse return c.b3_nullWorldId;
+    return p.rdr.replayWorldId;
 }
 
 pub export fn b3RecPlayer_GetFrame(player: ?*const Player) c_int {

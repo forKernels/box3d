@@ -2365,7 +2365,10 @@ fn testEdgeCandidateSorted(a1: f32, a2: f32, cosine: f32, bound: f32) c_int {
 }
 
 test "wide lane operations match the SSE/AVX2 wrappers" {
-    inline for (.{ 4, 8 }) |W| {
+    // Width 8 exists on x86 only (simd.zig has_width_8, wide8.zig). On aarch64 an
+    // 8-lane vector aligns differently and Wide(8)'s C-layout check rightly refuses it.
+    const widths = if (@import("simd.zig").has_width_8) [_]comptime_int{ 4, 8 } else [_]comptime_int{4};
+    inline for (widths) |W| {
         const K = Wide(W);
         const nan = std.math.nan(f32);
         const a: K.FloatW = @splat(nan);

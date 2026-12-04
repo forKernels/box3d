@@ -7,6 +7,15 @@ const base = @import("base.zig");
 const array = @import("array.zig");
 const c = base.c;
 
+/// b3SetW4 without the C call. NEON's b3SetW4 loads through vld1q_f32, a builtin
+/// translate-c cannot translate, so on aarch64 the call became an undefined extern
+/// (libbox3d.a shipped U b3SetW4). Where b3FloatW4 is a vector, build it here, lane
+/// order a, b, c, d as _mm_setr_ps / vld1q_f32; elsewhere (scalar struct) call C.
+inline fn setW4(a: f32, b: f32, cc: f32, d: f32) c.b3FloatW4 {
+    if (comptime @typeInfo(c.b3FloatW4) == .vector) return .{ a, b, cc, d };
+    return c.b3SetW4(a, b, cc, d);
+}
+
 const Vec3 = c.b3Vec3;
 const Vec2 = c.b3Vec2;
 const Point2D = c.b3Point2D;
@@ -1099,9 +1108,9 @@ fn collideMeshTriangles(shapeA: *const c.b3Shape, shapeB: *const c.b3Shape, tran
         var vy: [3]c.b3FloatW4 = undefined;
         var vz: [3]c.b3FloatW4 = undefined;
         for (0..3) |k| {
-            const ax = c.b3SetW4(lanes[k][0].x, lanes[k][1].x, lanes[k][2].x, lanes[k][3].x);
-            const ay = c.b3SetW4(lanes[k][0].y, lanes[k][1].y, lanes[k][2].y, lanes[k][3].y);
-            const az = c.b3SetW4(lanes[k][0].z, lanes[k][1].z, lanes[k][2].z, lanes[k][3].z);
+            const ax = setW4(lanes[k][0].x, lanes[k][1].x, lanes[k][2].x, lanes[k][3].x);
+            const ay = setW4(lanes[k][0].y, lanes[k][1].y, lanes[k][2].y, lanes[k][3].y);
+            const az = setW4(lanes[k][0].z, lanes[k][1].z, lanes[k][2].z, lanes[k][3].z);
 
             vx[k] = c.b3AddW4(c.b3AddW4(c.b3AddW4(c.b3MulW4(cxx, ax), c.b3MulW4(cyx, ay)), c.b3MulW4(czx, az)), px);
             vy[k] = c.b3AddW4(c.b3AddW4(c.b3AddW4(c.b3MulW4(cxy, ax), c.b3MulW4(cyy, ay)), c.b3MulW4(czy, az)), py);
